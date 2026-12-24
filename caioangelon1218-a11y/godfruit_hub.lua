@@ -238,17 +238,59 @@ local function AddLabel(page, text, color)
 end
 
 --========================================
---  DETECÇÃO DE SEA VIA PLACEID
+--  NÍVEL (definido antes do Sea!)
 --========================================
-local Sea1 = game.PlaceId == 2753915549
-local Sea2 = game.PlaceId == 4442272183
-local Sea3 = game.PlaceId == 7449423635
+local function GetPlayerLevel()
+    local ls = Player:FindFirstChild("leaderstats")
+    if ls then
+        for _, obj in ipairs(ls:GetChildren()) do
+            local n = obj.Name:lower()
+            if (n:find("level") or n:find("nivel") or n == "lv") and
+               (obj:IsA("IntValue") or obj:IsA("NumberValue")) then
+                return obj.Value
+            end
+        end
+    end
+    local char = Player.Character
+    for _, src in ipairs({Player, char}) do
+        if src then
+            for k, v in pairs(src:GetAttributes()) do
+                local n = k:lower()
+                if (n:find("level") or n:find("nivel") or n == "lv") and type(v) == "number" then
+                    return v
+                end
+            end
+        end
+    end
+    for _, obj in ipairs(Player:GetDescendants()) do
+        if obj:IsA("IntValue") or obj:IsA("NumberValue") then
+            local n = obj.Name:lower()
+            if n:find("level") or n:find("nivel") then
+                return obj.Value
+            end
+        end
+    end
+    return 0
+end
 
+--========================================
+--  DETECÇÃO DE SEA (PlaceId + fallback nível)
+--========================================
 local function GetCurrentSea()
-    if Sea1 then return 1
-    elseif Sea2 then return 2
-    elseif Sea3 then return 3
-    else return 0 end
+    local pid = game.PlaceId
+    if pid == 2753915549 then return 1
+    elseif pid == 4442272183 then return 2
+    elseif pid == 7449423635 then return 3
+    end
+
+    -- Fallback: inferir pelo nível
+    local lv = GetPlayerLevel()
+    if lv >= 1500 then return 3
+    elseif lv >= 700 then return 2
+    elseif lv > 0 then return 1
+    end
+
+    return 0
 end
 
 --========================================
@@ -334,45 +376,8 @@ local function TeleportToIsland(islandName)
 end
 
 --========================================
---  NÍVEL
---========================================
-local function GetPlayerLevel()
-    local ls = Player:FindFirstChild("leaderstats")
-    if ls then
-        for _, obj in ipairs(ls:GetChildren()) do
-            local n = obj.Name:lower()
-            if (n:find("level") or n:find("nivel") or n == "lv") and
-               (obj:IsA("IntValue") or obj:IsA("NumberValue")) then
-                return obj.Value
-            end
-        end
-    end
-    local char = Player.Character
-    for _, src in ipairs({Player, char}) do
-        if src then
-            for k, v in pairs(src:GetAttributes()) do
-                local n = k:lower()
-                if (n:find("level") or n:find("nivel") or n == "lv") and type(v) == "number" then
-                    return v
-                end
-            end
-        end
-    end
-    for _, obj in ipairs(Player:GetDescendants()) do
-        if obj:IsA("IntValue") or obj:IsA("NumberValue") then
-            local n = obj.Name:lower()
-            if n:find("level") or n:find("nivel") then
-                return obj.Value
-            end
-        end
-    end
-    return 0
-end
-
---========================================
 --  MISSÕES (nome interno + CFrame NPC)
 --========================================
--- {nvMin, nvMax, nomeInterno, idx, CFrameNPC}
 local QuestData = {
     {10, 14, "JungleQuest", 1, CFrame.new(-1598.09, 35.55, 153.38)},
     {15, 29, "JungleQuest", 2, CFrame.new(-1598.09, 35.55, 153.38)},
@@ -571,11 +576,9 @@ local function TakeMission()
         return false
     end
 
-    -- 1) TP no NPC da missão
     TeleportToCFrame(q[5])
     task.wait(0.6)
 
-    -- 2) Aceitar missão via CommF_
     local ok = pcall(function()
         ReplicatedStorage.Remotes.CommF_:InvokeServer("StartQuest", q[3], q[4])
     end)
@@ -586,7 +589,7 @@ local function TakeMission()
         Log("Falha ao aceitar missão", Red)
     end
 
-    -- 3) Sair do NPC da missão
+    -- Sai do NPC da missão
     task.wait(0.4)
     local char = Player.Character
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -846,6 +849,7 @@ local tpPage = CreateTab("Ilhas")
 local sea = GetCurrentSea()
 if sea == 0 then
     AddLabel(tpPage, "Sea não reconhecido", Red)
+    AddLabel(tpPage, "PlaceId: " .. tostring(game.PlaceId), Yellow)
 else
     AddLabel(tpPage, "Sea " .. sea .. " - Ilhas", Neon)
     for _, isl in ipairs(SeaIslands[sea]) do
@@ -862,6 +866,7 @@ end
 local cfgPage = CreateTab("Config")
 AddLabel(cfgPage, "GodFruit Hub • Caio", White)
 AddLabel(cfgPage, "Sea atual: " .. (sea > 0 and sea or "?"), Neon)
+AddLabel(cfgPage, "PlaceId: " .. tostring(game.PlaceId), Yellow)
 AddButton(cfgPage, "🔁 Trocar ilha (nível)", SwitchIslandNow)
 AddButton(cfgPage, "▶ Auto troca (5s)", function() StartAutoSwitch(5) end)
 AddButton(cfgPage, "⏹ Parar auto troca", StopAutoSwitch)
