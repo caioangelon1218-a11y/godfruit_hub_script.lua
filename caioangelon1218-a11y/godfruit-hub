@@ -894,3 +894,85 @@ AddButton(missionPage, "📜 Missão (ilha atual)", function()
         TakeMission(island, pos)
     else
         Log("Sem ilha", Red)
+    end
+end)
+for _, isl in ipairs(IslandData) do
+    AddButton(missionPage, "📜 " .. isl[1], function()
+        local pos = GetIslandPos(isl)
+        TakeMission(isl, pos)
+    end)
+end
+
+local tpPage = CreateTab("Ilhas")
+AddLabel(tpPage, "Teleporte manual", Neon)
+AddButton(tpPage, "🔍 Diagnosticar ilhas", function()
+    local found, missing = {}, {}
+    for _, isl in ipairs(IslandData) do
+        if FindIslandPart(isl[1]) then
+            table.insert(found, isl[1])
+        else
+            table.insert(missing, isl[1])
+        end
+    end
+    Log("Achadas: " .. (#found > 0 and table.concat(found, ", ") or "nenhuma"), Green)
+    if #missing > 0 then
+        Log("Faltando: " .. table.concat(missing, ", "), Red)
+    end
+end)
+for _, isl in ipairs(IslandData) do
+    AddButton(tpPage, "🏝 " .. isl[1] .. " (nv " .. isl[2] .. ")", function()
+        local pos = GetIslandPos(isl)
+        if pos then
+            TeleportToPos(pos)
+            Log("TP → " .. isl[1], Green)
+        else
+            Log("Ilha " .. isl[1] .. " não achada", Red)
+        end
+    end)
+end
+
+local cfgPage = CreateTab("Config")
+AddLabel(cfgPage, "GodFruit Hub • Caio", White)
+AddButton(cfgPage, "🔁 Trocar ilha (nível)", SwitchIslandNow)
+AddButton(cfgPage, "▶ Auto troca (5s)", function() StartAutoSwitch(5) end)
+AddButton(cfgPage, "⏹ Parar auto troca", StopAutoSwitch)
+AddButton(cfgPage, "❌ Fechar Hub", function()
+    StopFarm()
+    StopAutoSwitch()
+    ScreenGui:Destroy()
+end)
+
+Tabs["Farm"].BackgroundColor3 = Neon
+Tabs["Farm"].TextColor3 = Dark
+Pages["Farm"].Visible = true
+
+local minimized = false
+Minimize.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    Main.Size = minimized and UDim2.new(0, 180, 0, 36) or UDim2.new(0, 460, 0, 360)
+    Sidebar.Visible = not minimized
+    Content.Visible = not minimized
+    Minimize.Text = minimized and "+" or "–"
+end)
+
+local Float = Instance.new("TextButton")
+Float.Size = UDim2.new(0, 46, 0, 46)
+Float.Position = UDim2.new(0, 12, 0.5, -23)
+Float.BackgroundColor3 = Neon
+Float.Text = "G"
+Float.TextColor3 = Dark
+Float.Font = Enum.Font.GothamBold
+Float.TextSize = 20
+Float.BorderSizePixel = 0
+Float.Parent = ScreenGui
+Instance.new("UICorner", Float).CornerRadius = UDim.new(1, 0)
+local FloatStroke = Instance.new("UIStroke")
+FloatStroke.Color = Neon
+FloatStroke.Thickness = 2
+FloatStroke.Transparency = 0.3
+FloatStroke.Parent = Float
+Float.MouseButton1Click:Connect(function()
+    Main.Visible = not Main.Visible
+end)
+
+Log("GodFruit Hub • Caio carregado", Green)
