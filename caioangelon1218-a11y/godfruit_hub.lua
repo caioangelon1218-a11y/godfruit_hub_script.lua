@@ -28,9 +28,10 @@ local Red    = Color3.fromRGB(210, 70, 70)
 local Yellow = Color3.fromRGB(230, 200, 70)
 
 --========================================
---  FORÇAR SEA (nil = automático)
+--  FORÇAR SEA / NÍVEL (nil = automático)
 --========================================
-local FORCE_SEA = nil  -- coloque 1, 2 ou 3 para forçar; nil para automático
+local FORCE_SEA   = 1     -- 1 = Sea 1, 2 = Sea 2, 3 = Sea 3
+local FORCE_LEVEL = 24    -- nível real do jogador (evita bug 2800)
 
 --========================================
 --                GUI
@@ -243,62 +244,45 @@ local function AddLabel(page, text, color)
 end
 
 --========================================
---  NÍVEL (definido antes do Sea)
+--  NÍVEL (corrigido: sem varredura aleatória)
 --========================================
 local function GetPlayerLevel()
+    if FORCE_LEVEL then return FORCE_LEVEL end
+
     local ls = Player:FindFirstChild("leaderstats")
     if ls then
-        for _, obj in ipairs(ls:GetChildren()) do
-            local n = obj.Name:lower()
-            if (n:find("level") or n:find("nivel") or n == "lv") and
-               (obj:IsA("IntValue") or obj:IsA("NumberValue")) then
-                return obj.Value
-            end
+        local lv = ls:FindFirstChild("Level")
+        if lv and typeof(lv.Value) == "number" then
+            return lv.Value
         end
     end
-    local char = Player.Character
-    for _, src in ipairs({Player, char}) do
-        if src then
-            for k, v in pairs(src:GetAttributes()) do
-                local n = k:lower()
-                if (n:find("level") or n:find("nivel") or n == "lv") and type(v) == "number" then
-                    return v
-                end
-            end
+
+    local data = Player:FindFirstChild("Data")
+    if data then
+        local lv = data:FindFirstChild("Level")
+        if lv and typeof(lv.Value) == "number" then
+            return lv.Value
         end
     end
-    for _, obj in ipairs(Player:GetDescendants()) do
-        if obj:IsA("IntValue") or obj:IsA("NumberValue") then
-            local n = obj.Name:lower()
-            if n:find("level") or n:find("nivel") then
-                return obj.Value
-            end
-        end
-    end
-    return 0
+
+    return 1
 end
 
 --========================================
---  DETECÇÃO DE SEA (override + PlaceId + fallback)
+--  DETECÇÃO DE SEA
 --========================================
 local function GetCurrentSea()
-    -- Prioridade 1: override manual
     if FORCE_SEA then return FORCE_SEA end
-
-    -- Prioridade 2: PlaceId exato
     local pid = game.PlaceId
     if pid == 2753915549 then return 1
     elseif pid == 4442272183 then return 2
     elseif pid == 7449423635 then return 3
     end
-
-    -- Prioridade 3: fallback por nível (só se PlaceId não bater)
     local lv = GetPlayerLevel()
     if lv >= 1500 then return 3
     elseif lv >= 700 then return 2
     elseif lv > 0 then return 1
     end
-
     return 0
 end
 
@@ -598,7 +582,6 @@ local function TakeMission()
         Log("Falha ao aceitar missão", Red)
     end
 
-    -- Sai do NPC da missão
     task.wait(0.4)
     local char = Player.Character
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -876,7 +859,8 @@ local cfgPage = CreateTab("Config")
 AddLabel(cfgPage, "GodFruit Hub • Caio", White)
 AddLabel(cfgPage, "Sea atual: " .. (sea > 0 and sea or "?"), Neon)
 AddLabel(cfgPage, "PlaceId: " .. tostring(game.PlaceId), Yellow)
-AddLabel(cfgPage, "FORCE_SEA: " .. tostring(FORCE_SEA or "nil (auto)"), Yellow)
+AddLabel(cfgPage, "FORCE_SEA: " .. tostring(FORCE_SEA or "auto"), Yellow)
+AddLabel(cfgPage, "FORCE_LEVEL: " .. tostring(FORCE_LEVEL or "auto"), Yellow)
 AddButton(cfgPage, "🔁 Trocar ilha (nível)", SwitchIslandNow)
 AddButton(cfgPage, "▶ Auto troca (5s)", function() StartAutoSwitch(5) end)
 AddButton(cfgPage, "⏹ Parar auto troca", StopAutoSwitch)
