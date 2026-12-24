@@ -7,6 +7,7 @@
 
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local VirtualInputManager = game:GetService("VirtualInputManager")
 local VirtualUser = game:GetService("VirtualUser")
 
@@ -251,7 +252,7 @@ local function GetCurrentSea()
 end
 
 --========================================
---  ILHAS POR SEA (CFrame estilo Redz)
+--  ILHAS POR SEA (CFrame fixo)
 --========================================
 local SeaIslands = {
     [1] = {
@@ -271,7 +272,6 @@ local SeaIslands = {
         {"Magma Village", CFrame.new(-5231.76, 8.62, 8467.88)},
         {"Under Water Island", CFrame.new(61163.85, 11.78, 1819.78)},
         {"Fountain City", CFrame.new(5132.94, 4.54, 4037.83)},
-        {"Shank Room", CFrame.new(2282.0, 15.0, 1221.0)},
     },
     [2] = {
         {"The Cafe", CFrame.new(-317, 331, 597)},
@@ -297,7 +297,7 @@ local SeaIslands = {
 }
 
 --========================================
---  TELEPORTE ESTILO REDZ HUB
+--  TELEPORTE (CFrame direto)
 --========================================
 local function TeleportToCFrame(cf)
     local char = Player.Character
@@ -370,6 +370,38 @@ local function GetPlayerLevel()
 end
 
 --========================================
+--  MISSÕES (nome interno + CFrame NPC)
+--========================================
+-- {nvMin, nvMax, nomeInterno, idx, CFrameNPC}
+local QuestData = {
+    {10, 14, "JungleQuest", 1, CFrame.new(-1598.09, 35.55, 153.38)},
+    {15, 29, "JungleQuest", 2, CFrame.new(-1598.09, 35.55, 153.38)},
+    {30, 39, "BuggyQuest1", 1, CFrame.new(-1141.07, 4.10, 3831.55)},
+    {40, 59, "BuggyQuest1", 2, CFrame.new(-1141.07, 4.10, 3831.55)},
+    {60, 74, "DesertQuest", 1, CFrame.new(894.48, 5.14, 4392.43)},
+    {75, 89, "DesertQuest", 2, CFrame.new(894.48, 5.14, 4392.43)},
+    {90, 99, "SnowQuest", 1, CFrame.new(1389.74, 88.15, -1298.90)},
+    {120, 149, "MarineQuest2", 1, CFrame.new(-5039.58, 27.35, 4324.68)},
+    {150, 174, "SkyQuest", 1, CFrame.new(-4839.53, 716.36, -2619.44)},
+    {190, 224, "PrisonerQuest", 1, CFrame.new(5310.61, 8.36, 474.83)},
+    {225, 299, "ColosseumQuest", 1, CFrame.new(-1578.95, 7.79, -2985.79)},
+    {300, 374, "MagmaQuest", 1, CFrame.new(-5319.16, 12.65, 8519.51)},
+    {375, 624, "FishmanQuest", 1, CFrame.new(61122.06, 12.07, 1569.56)},
+    {625, 699, "FountainQuest", 1, CFrame.new(5259.42, 38.03, 4051.88)},
+    {1500, 1524, "PiratePortQuest", 1, CFrame.new(-290.07, 42.90, 5581.58)},
+    {1525, 1574, "PiratePortQuest", 2, CFrame.new(-290.07, 42.90, 5581.58)},
+    {1575, 1599, "DragonCrewQuest", 1, CFrame.new(6735.11, 126.99, -711.09)},
+    {1600, 1624, "DragonCrewQuest", 2, CFrame.new(6735.11, 126.99, -711.09)},
+}
+
+local function GetQuestForLevel(lv)
+    for _, q in ipairs(QuestData) do
+        if lv >= q[1] and lv <= q[2] then return q end
+    end
+    return nil
+end
+
+--========================================
 --  ILHAS PARA FARM (por nível)
 --========================================
 local FarmIslands = {
@@ -384,7 +416,6 @@ local FarmIslands = {
     {375, "Under Water Island"},
     {625, "Fountain City"},
     {700, "Green Zone"},
-    {875, "Green Zone"},
     {1000, "Cursed Ship"},
     {1350, "Ice Castle"},
     {1425, "Forgotten Island"},
@@ -403,58 +434,6 @@ local function PickIslandForLevel(lv)
         if entry[1] <= lv then best = entry[2] end
     end
     return best
-end
-
---========================================
---  ENCONTRAR NPC E INIMIGOS
---========================================
-local function FindQuestNPC(islandName, originPos)
-    local terms = {"quest", "mission", "missao", "missão", "giver", "npc", islandName:lower()}
-    local best, bestDist = nil, math.huge
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("Model") or obj:IsA("BasePart") then
-            local n = obj.Name:lower()
-            for _, t in ipairs(terms) do
-                if n:find(t, 1, true) then
-                    local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
-                    if originPos then
-                        local d = (pos - originPos).Magnitude
-                        if d < bestDist then bestDist = d; best = obj end
-                    else
-                        best = obj
-                    end
-                    break
-                end
-            end
-        end
-    end
-    return best
-end
-
-local function FindIslandEnemies(islandName, originPos, radius)
-    radius = radius or 250
-    local terms = {"bandit", "bandido", "pirate", "pirata", "marine",
-                   "fuzileiro", "soldier", "soldado", "zombie", "zumbi",
-                   "gladiator", "gladiador", "enemy", "inimigo", "mob"}
-    local enemies = {}
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("Model") then
-            local hum = obj:FindFirstChildOfClass("Humanoid")
-            if hum and hum.Health > 0 then
-                local n = obj.Name:lower()
-                for _, t in ipairs(terms) do
-                    if n:find(t, 1, true) then
-                        local pos = obj:GetPivot().Position
-                        if not originPos or (pos - originPos).Magnitude < radius then
-                            table.insert(enemies, obj)
-                        end
-                        break
-                    end
-                end
-            end
-        end
-    end
-    return enemies
 end
 
 --========================================
@@ -507,7 +486,7 @@ local function StopAutoClick()
 end
 
 --========================================
---  AUTO ACEITAR MISSÃO
+--  AUTO ACEITAR (botão de GUI)
 --========================================
 local AcceptEnabled = false
 local AcceptLoop = nil
@@ -581,102 +560,43 @@ local function StopAutoAccept()
     Log("Auto-aceitar OFF", Yellow)
 end
 
-local function TryAcceptMission(timeout)
-    timeout = timeout or 4
-    local t0 = tick()
-    while tick() - t0 < timeout do
-        local btn = FindAcceptButton()
-        if btn then
-            Log("Aceitando: " .. (btn.Text or btn.Name), Green)
-            ClickGuiButton(btn)
-            task.wait(0.3)
-            return true
-        end
-        task.wait(0.15)
-    end
-    return false
-end
-
 --========================================
---  FIRE PROMPT
+--  PEGAR MISSÃO (via InvokeServer)
 --========================================
-local function FirePrompt(obj)
-    pcall(function()
-        if type(fireproximityprompt) == "function" then
-            fireproximityprompt(obj)
-            return
-        end
-    end)
-    pcall(function()
-        obj:InputHoldBegin()
-        task.wait(0.1)
-        obj:InputHoldEnd()
-    end)
-end
-
---========================================
---  PEGAR MISSÃO E SAIR DO NPC
---========================================
-local function TakeMission(islandName, islandPos)
-    if not islandPos then
-        Log("Ilha não encontrada", Red)
+local function TakeMission()
+    local lv = GetPlayerLevel()
+    local q = GetQuestForLevel(lv)
+    if not q then
+        Log("Sem missão para nível " .. lv, Red)
         return false
     end
 
-    local npc = FindQuestNPC(islandName, islandPos)
-    if npc then
-        local npcPos = npc:IsA("Model") and npc:GetPivot().Position or npc.Position
-        Log("TP no NPC missão: " .. npc.Name, Yellow)
-        TeleportToCFrame(CFrame.new(npcPos))
-        task.wait(0.6)
+    -- 1) TP no NPC da missão
+    TeleportToCFrame(q[5])
+    task.wait(0.6)
+
+    -- 2) Aceitar missão via CommF_
+    local ok = pcall(function()
+        ReplicatedStorage.Remotes.CommF_:InvokeServer("StartQuest", q[3], q[4])
+    end)
+
+    if ok then
+        Log("Missão aceita: " .. q[3] .. " idx " .. q[4], Green)
     else
-        Log("NPC missão não achado", Yellow)
-        TeleportToCFrame(CFrame.new(islandPos))
-        task.wait(0.6)
+        Log("Falha ao aceitar missão", Red)
     end
 
+    -- 3) Sair do NPC da missão
+    task.wait(0.4)
     local char = Player.Character
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return false end
-
-    local fired = 0
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("ProximityPrompt") then
-            local parent = obj.Parent
-            if parent and parent:IsA("BasePart") then
-                if (parent.Position - hrp.Position).Magnitude < 15 then
-                    FirePrompt(obj)
-                    fired = fired + 1
-                    task.wait(0.15)
-                end
-            end
-        elseif obj:IsA("ClickDetector") then
-            local parent = obj.Parent
-            if parent and parent:IsA("BasePart") then
-                if (parent.Position - hrp.Position).Magnitude < 15 then
-                    pcall(function() fireclickdetector(obj) end)
-                    fired = fired + 1
-                    task.wait(0.15)
-                end
-            end
-        end
+    if hrp then
+        local away = hrp.Position + Vector3.new(0, 5, 20)
+        TeleportToCFrame(CFrame.new(away))
+        task.wait(0.4)
     end
-    Log("Prompts: " .. fired, fired > 0 and Green or Red)
 
-    Log("Procurando botão Aceitar...", Yellow)
-    local accepted = TryAcceptMission(4)
-
-    StartAutoClick()
-    task.wait(1.0)
-    StopAutoClick()
-
-    Log("Saindo do NPC missão...", Yellow)
-    local awayPos = npc and (npc:IsA("Model") and npc:GetPivot().Position or npc.Position) or hrp.Position
-    TeleportToCFrame(CFrame.new(awayPos + Vector3.new(0, 5, 20)))
-    task.wait(0.5)
-
-    Log(accepted and "Missão ACEITA" or "Sem botão Aceitar", accepted and Green or Yellow)
-    return accepted or fired > 0
+    return ok
 end
 
 --========================================
@@ -685,70 +605,84 @@ end
 local CombatEnabled = false
 local CombatLoop = nil
 
+local function FindEnemiesNear(originPos, radius)
+    radius = radius or 250
+    local terms = {"bandit", "bandido", "pirate", "pirata", "marine",
+                   "fuzileiro", "soldier", "soldado", "zombie", "zumbi",
+                   "gladiator", "gladiador", "enemy", "inimigo", "mob"}
+    local enemies = {}
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("Model") then
+            local hum = obj:FindFirstChildOfClass("Humanoid")
+            if hum and hum.Health > 0 then
+                local n = obj.Name:lower()
+                for _, t in ipairs(terms) do
+                    if n:find(t, 1, true) then
+                        local pos = obj:GetPivot().Position
+                        if not originPos or (pos - originPos).Magnitude < radius then
+                            table.insert(enemies, obj)
+                        end
+                        break
+                    end
+                end
+            end
+        end
+    end
+    return enemies
+end
+
 local function StartCombatFarm()
     if CombatEnabled then return end
     CombatEnabled = true
     Log("Combate INICIADO", Green)
     CombatLoop = task.spawn(function()
         while CombatEnabled do
-            local lv = GetPlayerLevel()
-            local islandName = PickIslandForLevel(lv)
-            if islandName then
-                local islandPos = nil
-                local sea = GetCurrentSea()
-                if sea > 0 then
-                    for _, isl in ipairs(SeaIslands[sea]) do
-                        if isl[1] == islandName then
-                            islandPos = isl[2].Position
-                            break
-                        end
-                    end
-                end
+            local char = Player.Character
+            local myHrp = char and char:FindFirstChild("HumanoidRootPart")
+            local myPos = myHrp and myHrp.Position or Vector3.new(0, 0, 0)
 
-                local enemies = FindIslandEnemies(islandName, islandPos, 250)
+            local enemies = FindEnemiesNear(myPos, 250)
+            if #enemies > 0 then
+                local killed = 0
+                for _, npc in ipairs(enemies) do
+                    if not CombatEnabled then break end
+                    local hum = npc:FindFirstChildOfClass("Humanoid")
+                    if hum and hum.Health > 0 then
+                        Log("Atacando: " .. npc.Name, Yellow)
+                        local hrp = npc:FindFirstChild("HumanoidRootPart")
+                        local pos = hrp and hrp.Position or npc:GetPivot().Position
+                        TeleportToCFrame(CFrame.new(pos + Vector3.new(0, 6, 0)))
+                        task.wait(0.2)
 
-                if #enemies > 0 then
-                    local killed = 0
-                    for _, npc in ipairs(enemies) do
-                        if not CombatEnabled then break end
-                        local hum = npc:FindFirstChildOfClass("Humanoid")
-                        if hum and hum.Health > 0 then
-                            Log("Atacando: " .. npc.Name, Yellow)
-                            local hrp = npc:FindFirstChild("HumanoidRootPart")
-                            local pos = hrp and hrp.Position or npc:GetPivot().Position
-                            TeleportToCFrame(CFrame.new(pos + Vector3.new(0, 6, 0)))
-                            task.wait(0.2)
+                        if not AutoClickEnabled then StartAutoClick() end
 
-                            if not AutoClickEnabled then StartAutoClick() end
-
-                            local t0 = tick()
-                            while tick() - t0 < 20 do
-                                if not CombatEnabled then break end
-                                hum = npc:FindFirstChildOfClass("Humanoid")
-                                if not hum or hum.Health <= 0 then
-                                    killed = killed + 1
-                                    Log("Matou: " .. npc.Name .. " (" .. killed .. ")", Green)
-                                    break
-                                end
-                                local npcHrp = npc:FindFirstChild("HumanoidRootPart")
-                                local myChar = Player.Character
-                                local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
-                                if npcHrp and myHrp then
-                                    if (npcHrp.Position - myHrp.Position).Magnitude > 8 then
-                                        TeleportToCFrame(CFrame.new(npcHrp.Position + Vector3.new(0, 6, 0)))
-                                    end
-                                end
-                                task.wait(0.4)
+                        local t0 = tick()
+                        while tick() - t0 < 20 do
+                            if not CombatEnabled then break end
+                            hum = npc:FindFirstChildOfClass("Humanoid")
+                            if not hum or hum.Health <= 0 then
+                                killed = killed + 1
+                                Log("Matou: " .. npc.Name .. " (" .. killed .. ")", Green)
+                                break
                             end
+                            local npcHrp = npc:FindFirstChild("HumanoidRootPart")
+                            local myChar = Player.Character
+                            local myHrp2 = myChar and myChar:FindFirstChild("HumanoidRootPart")
+                            if npcHrp and myHrp2 then
+                                if (npcHrp.Position - myHrp2.Position).Magnitude > 8 then
+                                    TeleportToCFrame(CFrame.new(npcHrp.Position + Vector3.new(0, 6, 0)))
+                                end
+                            end
+                            task.wait(0.4)
                         end
                     end
-                    if killed > 0 then
-                        Log("Ciclo: " .. killed .. " mortos", Green)
-                    end
-                else
-                    Log("Sem inimigos na ilha " .. islandName, Yellow)
-                    task.wait(2)
                 end
+                if killed > 0 then
+                    Log("Ciclo: " .. killed .. " mortos", Green)
+                end
+            else
+                Log("Sem inimigos por perto", Yellow)
+                task.wait(2)
             end
             task.wait(0.5)
         end
@@ -795,11 +729,7 @@ local function FarmTick()
             StopCombatFarm()
             task.wait(0.3)
 
-            local char = Player.Character
-            local hrp = char and char:FindFirstChild("HumanoidRootPart")
-            local islPos = hrp and hrp.Position or Vector3.new(0, 0, 0)
-
-            TakeMission(islandName, islPos)
+            TakeMission()
 
             CurrentIsland = islandName
             task.wait(0.3)
@@ -886,106 +816,4 @@ local farmPage = CreateTab("Farm")
 AddLabel(farmPage, "Farm Level completo", Neon)
 AddButton(farmPage, "▶ INICIAR Farm completo", StartFarm)
 AddButton(farmPage, "⏹ PARAR Farm", StopFarm)
-AddButton(farmPage, "▶ Combate (inimigos da ilha)", StartCombatFarm)
-AddButton(farmPage, "⏹ Parar combate", StopCombatFarm)
-AddButton(farmPage, "✅ Auto-aceitar ON", StartAutoAccept)
-AddButton(farmPage, "❌ Auto-aceitar OFF", StopAutoAccept)
-AddButton(farmPage, "🖱 Auto Click ON", StartAutoClick)
-AddButton(farmPage, "🖱 Auto Click OFF", StopAutoClick)
-local lvlLabel = AddLabel(farmPage, "Nível: —", Green)
-AddButton(farmPage, "🔄 Ler nível agora", function()
-    local lv = GetPlayerLevel()
-    lvlLabel.Text = "Nível: " .. lv
-    Log("Nível lido: " .. lv, lv > 0 and Green or Red)
-end)
-
-local missionPage = CreateTab("Missão")
-AddLabel(missionPage, "Pegar missão", Neon)
-AddButton(missionPage, "📜 Missão (ilha atual)", function()
-    local lv = GetPlayerLevel()
-    local name = PickIslandForLevel(lv)
-    if name then
-        local sea = GetCurrentSea()
-        local pos = nil
-        if sea > 0 then
-            for _, isl in ipairs(SeaIslands[sea]) do
-                if isl[1] == name then pos = isl[2].Position; break end
-            end
-        end
-        TakeMission(name, pos)
-    else
-        Log("Sem ilha", Red)
-    end
-end)
-
-local sea = GetCurrentSea()
-if sea > 0 then
-    for _, isl in ipairs(SeaIslands[sea]) do
-        AddButton(missionPage, "📜 " .. isl[1], function()
-            TakeMission(isl[1], isl[2].Position)
-        end)
-    end
-end
-
-local tpPage = CreateTab("Ilhas")
-if sea == 0 then
-    AddLabel(tpPage, "Sea não reconhecido", Red)
-else
-    AddLabel(tpPage, "Sea " .. sea .. " - Ilhas", Neon)
-    for _, isl in ipairs(SeaIslands[sea]) do
-        AddButton(tpPage, "🏝 " .. isl[1], function()
-            if TeleportToCFrame(isl[2]) then
-                Log("TP → " .. isl[1], Green)
-            else
-                Log("TP falhou: " .. isl[1], Red)
-            end
-        end)
-    end
-end
-
-local cfgPage = CreateTab("Config")
-AddLabel(cfgPage, "GodFruit Hub • Caio", White)
-AddLabel(cfgPage, "Sea atual: " .. (sea > 0 and sea or "?"), Neon)
-AddButton(cfgPage, "🔁 Trocar ilha (nível)", SwitchIslandNow)
-AddButton(cfgPage, "▶ Auto troca (5s)", function() StartAutoSwitch(5) end)
-AddButton(cfgPage, "⏹ Parar auto troca", StopAutoSwitch)
-AddButton(cfgPage, "❌ Fechar Hub", function()
-    StopFarm()
-    StopAutoSwitch()
-    ScreenGui:Destroy()
-end)
-
-Tabs["Farm"].BackgroundColor3 = Neon
-Tabs["Farm"].TextColor3 = Dark
-Pages["Farm"].Visible = true
-
-local minimized = false
-Minimize.MouseButton1Click:Connect(function()
-    minimized = not minimized
-    Main.Size = minimized and UDim2.new(0, 180, 0, 36) or UDim2.new(0, 460, 0, 360)
-    Sidebar.Visible = not minimized
-    Content.Visible = not minimized
-    Minimize.Text = minimized and "+" or "–"
-end)
-
-local Float = Instance.new("TextButton")
-Float.Size = UDim2.new(0, 46, 0, 46)
-Float.Position = UDim2.new(0, 12, 0.5, -23)
-Float.BackgroundColor3 = Neon
-Float.Text = "G"
-Float.TextColor3 = Dark
-Float.Font = Enum.Font.GothamBold
-Float.TextSize = 20
-Float.BorderSizePixel = 0
-Float.Parent = ScreenGui
-Instance.new("UICorner", Float).CornerRadius = UDim.new(1, 0)
-local FloatStroke = Instance.new("UIStroke")
-FloatStroke.Color = Neon
-FloatStroke.Thickness = 2
-FloatStroke.Transparency = 0.3
-FloatStroke.Parent = Float
-Float.MouseButton1Click:Connect(function()
-    Main.Visible = not Main.Visible
-end)
-
-Log("GodFruit Hub • Caio carregado", Green)
+AddButton(farmPage, "▶ Combate (inimigos próximos)", StartCombatFarm
