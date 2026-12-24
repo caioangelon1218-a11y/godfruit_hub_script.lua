@@ -816,4 +816,92 @@ local farmPage = CreateTab("Farm")
 AddLabel(farmPage, "Farm Level completo", Neon)
 AddButton(farmPage, "▶ INICIAR Farm completo", StartFarm)
 AddButton(farmPage, "⏹ PARAR Farm", StopFarm)
-AddButton(farmPage, "▶ Combate (inimigos próximos)", StartCombatFarm
+AddButton(farmPage, "▶ Combate (inimigos próximos)", StartCombatFarm)
+AddButton(farmPage, "⏹ Parar combate", StopCombatFarm)
+AddButton(farmPage, "✅ Auto-aceitar ON", StartAutoAccept)
+AddButton(farmPage, "❌ Auto-aceitar OFF", StopAutoAccept)
+AddButton(farmPage, "🖱 Auto Click ON", StartAutoClick)
+AddButton(farmPage, "🖱 Auto Click OFF", StopAutoClick)
+local lvlLabel = AddLabel(farmPage, "Nível: —", Green)
+AddButton(farmPage, "🔄 Ler nível agora", function()
+    local lv = GetPlayerLevel()
+    lvlLabel.Text = "Nível: " .. lv
+    Log("Nível lido: " .. lv, lv > 0 and Green or Red)
+end)
+
+local missionPage = CreateTab("Missão")
+AddLabel(missionPage, "Pegar missão (nível atual)", Neon)
+AddButton(missionPage, "📜 Pegar missão automática", TakeMission)
+AddButton(missionPage, "📜 Sair do NPC e combater", function()
+    local char = Player.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        TeleportToCFrame(CFrame.new(hrp.Position + Vector3.new(0, 5, 20)))
+        task.wait(0.3)
+    end
+    StartCombatFarm()
+end)
+
+local tpPage = CreateTab("Ilhas")
+local sea = GetCurrentSea()
+if sea == 0 then
+    AddLabel(tpPage, "Sea não reconhecido", Red)
+else
+    AddLabel(tpPage, "Sea " .. sea .. " - Ilhas", Neon)
+    for _, isl in ipairs(SeaIslands[sea]) do
+        AddButton(tpPage, "🏝 " .. isl[1], function()
+            if TeleportToCFrame(isl[2]) then
+                Log("TP → " .. isl[1], Green)
+            else
+                Log("TP falhou: " .. isl[1], Red)
+            end
+        end)
+    end
+end
+
+local cfgPage = CreateTab("Config")
+AddLabel(cfgPage, "GodFruit Hub • Caio", White)
+AddLabel(cfgPage, "Sea atual: " .. (sea > 0 and sea or "?"), Neon)
+AddButton(cfgPage, "🔁 Trocar ilha (nível)", SwitchIslandNow)
+AddButton(cfgPage, "▶ Auto troca (5s)", function() StartAutoSwitch(5) end)
+AddButton(cfgPage, "⏹ Parar auto troca", StopAutoSwitch)
+AddButton(cfgPage, "❌ Fechar Hub", function()
+    StopFarm()
+    StopAutoSwitch()
+    ScreenGui:Destroy()
+end)
+
+Tabs["Farm"].BackgroundColor3 = Neon
+Tabs["Farm"].TextColor3 = Dark
+Pages["Farm"].Visible = true
+
+local minimized = false
+Minimize.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    Main.Size = minimized and UDim2.new(0, 180, 0, 36) or UDim2.new(0, 460, 0, 360)
+    Sidebar.Visible = not minimized
+    Content.Visible = not minimized
+    Minimize.Text = minimized and "+" or "–"
+end)
+
+local Float = Instance.new("TextButton")
+Float.Size = UDim2.new(0, 46, 0, 46)
+Float.Position = UDim2.new(0, 12, 0.5, -23)
+Float.BackgroundColor3 = Neon
+Float.Text = "G"
+Float.TextColor3 = Dark
+Float.Font = Enum.Font.GothamBold
+Float.TextSize = 20
+Float.BorderSizePixel = 0
+Float.Parent = ScreenGui
+Instance.new("UICorner", Float).CornerRadius = UDim.new(1, 0)
+local FloatStroke = Instance.new("UIStroke")
+FloatStroke.Color = Neon
+FloatStroke.Thickness = 2
+FloatStroke.Transparency = 0.3
+FloatStroke.Parent = Float
+Float.MouseButton1Click:Connect(function()
+    Main.Visible = not Main.Visible
+end)
+
+Log("GodFruit Hub • Caio carregado", Green)
