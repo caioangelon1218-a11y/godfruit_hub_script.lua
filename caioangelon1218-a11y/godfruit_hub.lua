@@ -237,6 +237,103 @@ local function AddLabel(page, text, color)
 end
 
 --========================================
+--  DETECÇÃO DE SEA VIA PLACEID
+--========================================
+local Sea1 = game.PlaceId == 2753915549
+local Sea2 = game.PlaceId == 4442272183
+local Sea3 = game.PlaceId == 7449423635
+
+local function GetCurrentSea()
+    if Sea1 then return 1
+    elseif Sea2 then return 2
+    elseif Sea3 then return 3
+    else return 0 end
+end
+
+--========================================
+--  ILHAS POR SEA (CFrame estilo Redz)
+--========================================
+local SeaIslands = {
+    [1] = {
+        {"WindMill", CFrame.new(1071.28, 16.31, 1426.87)},
+        {"Marine", CFrame.new(-2573.34, 6.89, 2046.99)},
+        {"Middle Town", CFrame.new(-655.82, 7.89, 1436.68)},
+        {"Jungle", CFrame.new(-1249.77, 11.89, 341.36)},
+        {"Pirate Village", CFrame.new(-1122.35, 4.79, 3855.92)},
+        {"Desert", CFrame.new(1094.15, 6.5, 4192.89)},
+        {"Snow Island", CFrame.new(1198.01, 27.01, -1211.73)},
+        {"MarineFord", CFrame.new(-4505.38, 20.69, 4260.56)},
+        {"Colosseum", CFrame.new(-1428.35, 7.39, -3014.37)},
+        {"Sky Island 1", CFrame.new(-4970.22, 717.71, -2622.35)},
+        {"Sky Island 2", CFrame.new(-4813.02, 903.71, -1912.69)},
+        {"Sky Island 3", CFrame.new(-7952.31, 5545.53, -320.70)},
+        {"Prison", CFrame.new(4854.16, 5.69, 740.19)},
+        {"Magma Village", CFrame.new(-5231.76, 8.62, 8467.88)},
+        {"Under Water Island", CFrame.new(61163.85, 11.78, 1819.78)},
+        {"Fountain City", CFrame.new(5132.94, 4.54, 4037.83)},
+        {"Shank Room", CFrame.new(2282.0, 15.0, 1221.0)},
+    },
+    [2] = {
+        {"The Cafe", CFrame.new(-317, 331, 597)},
+        {"Flamingo Mansion", CFrame.new(2283, 15, 867)},
+        {"Green Zone", CFrame.new(-6509, 83, -133)},
+        {"Cursed Ship", CFrame.new(923.4, 125.0, 32853.8)},
+        {"Ice Castle", CFrame.new(6148.41, 294.39, -6741.12)},
+        {"Forgotten Island", CFrame.new(-3032.76, 317.90, -10075.37)},
+        {"Ussop Island", CFrame.new(4816.86, 8.46, 2863.82)},
+        {"Mini Sky Island", CFrame.new(-7264.19, 139.24, -4052.89)},
+    },
+    [3] = {
+        {"Port Town", CFrame.new(-290.74, 6.73, 5343.55)},
+        {"Hydra Island", CFrame.new(5228.88, 604.23, 345.04)},
+        {"Great Tree", CFrame.new(2681.27, 1682.81, -7190.99)},
+        {"Floating Turtle", CFrame.new(-13274.53, 531.82, -7579.22)},
+        {"Haunted Castle", CFrame.new(-9515.37, 164.01, 5786.06)},
+        {"Sea of Treats", CFrame.new(-1014.42, 149.11, -14555.96)},
+        {"Tiki Outpost", CFrame.new(-16218.68, 9.09, 445.62)},
+        {"Castle On The Sea", CFrame.new(-5074.46, 314.52, -2991.05)},
+        {"Mansion", CFrame.new(-12471.17, 374.94, -7551.68)},
+    },
+}
+
+--========================================
+--  TELEPORTE ESTILO REDZ HUB
+--========================================
+local function TeleportToCFrame(cf)
+    local char = Player.Character
+    if not char then return false end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return false end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+
+    for i = 1, 3 do
+        root.CFrame = cf
+        pcall(function() root.AssemblyLinearVelocity = Vector3.zero end)
+        if hum then
+            pcall(function() hum:ChangeState(Enum.HumanoidStateType.Landed) end)
+        end
+        task.wait(0.15)
+        if (root.Position - cf.Position).Magnitude < 10 then return true end
+    end
+    return (root.Position - cf.Position).Magnitude < 20
+end
+
+local function TeleportToIsland(islandName)
+    local sea = GetCurrentSea()
+    if sea == 0 then
+        Log("Sea não reconhecido", Red)
+        return false
+    end
+    for _, isl in ipairs(SeaIslands[sea]) do
+        if isl[1] == islandName then
+            return TeleportToCFrame(isl[2])
+        end
+    end
+    Log("Ilha não encontrada: " .. tostring(islandName), Red)
+    return false
+end
+
+--========================================
 --  NÍVEL
 --========================================
 local function GetPlayerLevel()
@@ -273,100 +370,46 @@ local function GetPlayerLevel()
 end
 
 --========================================
---  ILHAS + INIMIGOS POR ILHA
+--  ILHAS PARA FARM (por nível)
 --========================================
-local IslandData = {
-    {"Jungle",           15,   {"bandit", "bandido", "pirate", "pirata"}},
-    {"Pirate Village",   30,   {"pirate", "pirata", "bandit", "bandido"}},
-    {"Desert",           60,   {"bandit", "bandido", "camel", "camelo"}},
-    {"Frozen Village",   90,   {"bandit", "bandido", "snow", "neve"}},
-    {"Middle Town",      100,  {"bandit", "bandido", "pirate", "pirata"}},
-    {"Marine Fortress",  120,  {"marine", "fuzileiro", "soldier", "soldado"}},
-    {"Skylands",         150,  {"bandit", "bandido", "shandian", "guerreiro"}},
-    {"Prison",           190,  {"prisoner", "prisioneiro", "guard", "guarda"}},
-    {"Colosseum",        225,  {"gladiator", "gladiador", "bandit", "bandido"}},
-    {"Magma Village",    300,  {"bandit", "bandido", "magma"}},
-    {"Underwater City",  375,  {"bandit", "bandido", "fishman", "homem-peixe"}},
-    {"Fountain City",    625,  {"bandit", "bandido", "guard", "guarda"}},
-    {"Kingdom of Rose",  700,  {"bandit", "bandido", "pirate", "pirata"}},
-    {"Green Zone",       875,  {"bandit", "bandido", "rebel", "rebelde"}},
-    {"Graveyard",        925,  {"zombie", "zumbi", "bandit", "bandido"}},
-    {"Snow Mountain",    1000, {"bandit", "bandido", "snow", "neve"}},
-    {"Cursed Ship",      1000, {"zombie", "zumbi", "pirate", "pirata"}},
-    {"Ice Castle",       1350, {"bandit", "bandido", "ice", "gelo"}},
-    {"Forgotten Island", 1425, {"bandit", "bandido", "pirate", "pirata"}},
-    {"Port Town",        1500, {"bandit", "bandido", "pirate", "pirata"}},
-    {"Hydra Island",     1575, {"bandit", "bandido", "hydra", "hidra"}},
-    {"Great Tree",       1700, {"bandit", "bandido", "tree", "arvore"}},
-    {"Floating Turtle",  1775, {"bandit", "bandido", "turtle", "tartaruga"}},
-    {"Haunted Castle",   1975, {"ghost", "fantasma", "bandit", "bandido"}},
-    {"Sea of Treats",    2075, {"bandit", "bandido", "candy", "doce"}},
-    {"Tiki Outpost",     2450, {"bandit", "bandido", "tiki"}},
+local FarmIslands = {
+    {15, "Jungle"},
+    {30, "Pirate Village"},
+    {60, "Desert"},
+    {90, "Snow Island"},
+    {120, "MarineFord"},
+    {190, "Prison"},
+    {225, "Colosseum"},
+    {300, "Magma Village"},
+    {375, "Under Water Island"},
+    {625, "Fountain City"},
+    {700, "Green Zone"},
+    {875, "Green Zone"},
+    {1000, "Cursed Ship"},
+    {1350, "Ice Castle"},
+    {1425, "Forgotten Island"},
+    {1500, "Port Town"},
+    {1575, "Hydra Island"},
+    {1700, "Great Tree"},
+    {1775, "Floating Turtle"},
+    {1975, "Haunted Castle"},
+    {2075, "Sea of Treats"},
+    {2450, "Tiki Outpost"},
 }
 
 local function PickIslandForLevel(lv)
-    local best, bestLv = nil, 0
-    for _, isl in ipairs(IslandData) do
-        if isl[2] <= lv and isl[2] > bestLv then
-            bestLv = isl[2]
-            best = isl
-        end
+    local best = nil
+    for _, entry in ipairs(FarmIslands) do
+        if entry[1] <= lv then best = entry[2] end
     end
     return best
 end
 
-local function NormalizeName(s)
-    return (s:lower():gsub("[%s_%-]", ""))
-end
-
-local function FindIslandPart(islandName)
-    local target = NormalizeName(islandName)
-
-    for _, obj in ipairs(Workspace:GetChildren()) do
-        if obj:IsA("BasePart") and NormalizeName(obj.Name) == target then
-            return obj
-        end
-        if obj:IsA("Model") and NormalizeName(obj.Name) == target then
-            local hrp = obj:FindFirstChild("HumanoidRootPart")
-            if hrp then return hrp end
-            local pp = obj:FindFirstChild("PrimaryPart")
-            if pp then return pp end
-            for _, c in ipairs(obj:GetChildren()) do
-                if c:IsA("BasePart") then return c end
-            end
-        end
-    end
-
-    for _, folder in ipairs(Workspace:GetChildren()) do
-        if folder:IsA("Folder") or folder:IsA("Model") then
-            for _, obj in ipairs(folder:GetChildren()) do
-                if obj:IsA("BasePart") and NormalizeName(obj.Name) == target then
-                    return obj
-                end
-                if obj:IsA("Model") and NormalizeName(obj.Name) == target then
-                    local hrp = obj:FindFirstChild("HumanoidRootPart")
-                    if hrp then return hrp end
-                    for _, c in ipairs(obj:GetChildren()) do
-                        if c:IsA("BasePart") then return c end
-                    end
-                end
-            end
-        end
-    end
-    return nil
-end
-
-local function GetIslandPos(island)
-    if not island then return nil end
-    local part = FindIslandPart(island[1])
-    if part then
-        return part.Position + Vector3.new(0, 10, 0)
-    end
-    return nil
-end
-
-local function FindQuestNPC(island, originPos)
-    local terms = {"quest", "mission", "missao", "missão", "giver", "npc", island[1]:lower()}
+--========================================
+--  ENCONTRAR NPC E INIMIGOS
+--========================================
+local function FindQuestNPC(islandName, originPos)
+    local terms = {"quest", "mission", "missao", "missão", "giver", "npc", islandName:lower()}
     local best, bestDist = nil, math.huge
     for _, obj in ipairs(Workspace:GetDescendants()) do
         if obj:IsA("Model") or obj:IsA("BasePart") then
@@ -388,10 +431,11 @@ local function FindQuestNPC(island, originPos)
     return best
 end
 
-local function FindIslandEnemies(island, originPos, radius)
-    if not island then return {} end
+local function FindIslandEnemies(islandName, originPos, radius)
     radius = radius or 250
-    local terms = island[3] or {}
+    local terms = {"bandit", "bandido", "pirate", "pirata", "marine",
+                   "fuzileiro", "soldier", "soldado", "zombie", "zumbi",
+                   "gladiator", "gladiador", "enemy", "inimigo", "mob"}
     local enemies = {}
     for _, obj in ipairs(Workspace:GetDescendants()) do
         if obj:IsA("Model") then
@@ -411,44 +455,6 @@ local function FindIslandEnemies(island, originPos, radius)
         end
     end
     return enemies
-end
-
---========================================
---  TELEPORTE
---========================================
-local function TeleportToPos(pos)
-    if not pos then return false end
-    local char = Player.Character
-    if not char then return false end
-    local root = char:FindFirstChild("HumanoidRootPart")
-    if not root then return false end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-
-    local cf = CFrame.new(pos)
-    for i = 1, 3 do
-        root.CFrame = cf
-        pcall(function() root.AssemblyLinearVelocity = Vector3.zero end)
-        if hum then
-            pcall(function() hum:ChangeState(Enum.HumanoidStateType.Landed) end)
-        end
-        task.wait(0.15)
-        if (root.Position - pos).Magnitude < 10 then return true end
-    end
-    return (root.Position - pos).Magnitude < 20
-end
-
-local function TPAboveNPC(npc)
-    if not npc then return false end
-    local hrp = npc:FindFirstChild("HumanoidRootPart")
-    local pos
-    if hrp then
-        pos = hrp.Position
-    elseif npc:IsA("Model") then
-        pos = npc:GetPivot().Position
-    else
-        pos = npc.Position
-    end
-    return TeleportToPos(pos + Vector3.new(0, 6, 0))
 end
 
 --========================================
@@ -611,21 +617,21 @@ end
 --========================================
 --  PEGAR MISSÃO E SAIR DO NPC
 --========================================
-local function TakeMission(island, islandPos)
+local function TakeMission(islandName, islandPos)
     if not islandPos then
         Log("Ilha não encontrada", Red)
         return false
     end
 
-    local npc = FindQuestNPC(island, islandPos)
+    local npc = FindQuestNPC(islandName, islandPos)
     if npc then
         local npcPos = npc:IsA("Model") and npc:GetPivot().Position or npc.Position
         Log("TP no NPC missão: " .. npc.Name, Yellow)
-        TeleportToPos(npcPos)
+        TeleportToCFrame(CFrame.new(npcPos))
         task.wait(0.6)
     else
         Log("NPC missão não achado", Yellow)
-        TeleportToPos(islandPos)
+        TeleportToCFrame(CFrame.new(islandPos))
         task.wait(0.6)
     end
 
@@ -666,7 +672,7 @@ local function TakeMission(island, islandPos)
 
     Log("Saindo do NPC missão...", Yellow)
     local awayPos = npc and (npc:IsA("Model") and npc:GetPivot().Position or npc.Position) or hrp.Position
-    TeleportToPos(awayPos + Vector3.new(0, 5, 20))
+    TeleportToCFrame(CFrame.new(awayPos + Vector3.new(0, 5, 20)))
     task.wait(0.5)
 
     Log(accepted and "Missão ACEITA" or "Sem botão Aceitar", accepted and Green or Yellow)
@@ -686,20 +692,31 @@ local function StartCombatFarm()
     CombatLoop = task.spawn(function()
         while CombatEnabled do
             local lv = GetPlayerLevel()
-            local island = PickIslandForLevel(lv)
-            if island then
-                local islPos = GetIslandPos(island)
-                local enemies = FindIslandEnemies(island, islPos, 250)
+            local islandName = PickIslandForLevel(lv)
+            if islandName then
+                local islandPos = nil
+                local sea = GetCurrentSea()
+                if sea > 0 then
+                    for _, isl in ipairs(SeaIslands[sea]) do
+                        if isl[1] == islandName then
+                            islandPos = isl[2].Position
+                            break
+                        end
+                    end
+                end
+
+                local enemies = FindIslandEnemies(islandName, islandPos, 250)
 
                 if #enemies > 0 then
                     local killed = 0
                     for _, npc in ipairs(enemies) do
                         if not CombatEnabled then break end
-
                         local hum = npc:FindFirstChildOfClass("Humanoid")
                         if hum and hum.Health > 0 then
                             Log("Atacando: " .. npc.Name, Yellow)
-                            TPAboveNPC(npc)
+                            local hrp = npc:FindFirstChild("HumanoidRootPart")
+                            local pos = hrp and hrp.Position or npc:GetPivot().Position
+                            TeleportToCFrame(CFrame.new(pos + Vector3.new(0, 6, 0)))
                             task.wait(0.2)
 
                             if not AutoClickEnabled then StartAutoClick() end
@@ -718,19 +735,18 @@ local function StartCombatFarm()
                                 local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
                                 if npcHrp and myHrp then
                                     if (npcHrp.Position - myHrp.Position).Magnitude > 8 then
-                                        TPAboveNPC(npc)
+                                        TeleportToCFrame(CFrame.new(npcHrp.Position + Vector3.new(0, 6, 0)))
                                     end
                                 end
                                 task.wait(0.4)
                             end
                         end
                     end
-
                     if killed > 0 then
                         Log("Ciclo: " .. killed .. " mortos", Green)
                     end
                 else
-                    Log("Sem inimigos na ilha " .. island[1], Yellow)
+                    Log("Sem inimigos na ilha " .. islandName, Yellow)
                     task.wait(2)
                 end
             end
@@ -766,30 +782,31 @@ local function FarmTick()
         Log("Nível: " .. lv, Green)
         LastLevel = lv
     end
-    local island = PickIslandForLevel(lv)
-    if not island then
+    local islandName = PickIslandForLevel(lv)
+    if not islandName then
         Log("Sem ilha para nv " .. lv, Red)
         return
     end
 
-    if island[1] ~= CurrentIsland then
-        Log("→ Ilha: " .. island[1], Yellow)
-        local pos = GetIslandPos(island)
-        if pos then
+    if islandName ~= CurrentIsland then
+        Log("→ Ilha: " .. islandName, Yellow)
+        local ok = TeleportToIsland(islandName)
+        if ok then
             StopCombatFarm()
             task.wait(0.3)
 
-            TeleportToPos(pos)
-            task.wait(0.5)
+            local char = Player.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local islPos = hrp and hrp.Position or Vector3.new(0, 0, 0)
 
-            TakeMission(island, pos)
+            TakeMission(islandName, islPos)
 
-            CurrentIsland = island[1]
+            CurrentIsland = islandName
             task.wait(0.3)
 
             StartCombatFarm()
         else
-            Log("Ilha " .. island[1] .. " não achada", Red)
+            Log("TP falhou: " .. islandName, Red)
         end
     end
 
@@ -826,7 +843,7 @@ local function StopFarm()
 end
 
 --========================================
---  TROCA AUTOMÁTICA
+--  TROCA AUTOMÁTICA DE ILHA
 --========================================
 local AutoSwitchEnabled = false
 local AutoSwitchLoop = nil
@@ -834,14 +851,12 @@ local AutoSwitchLoop = nil
 local function SwitchIslandNow()
     local lv = GetPlayerLevel()
     if lv <= 0 then Log("Nv 0", Red); return end
-    local island = PickIslandForLevel(lv)
-    if not island then Log("Sem ilha", Red); return end
-    local pos = GetIslandPos(island)
-    if pos then
-        TeleportToPos(pos)
-        Log("TP → " .. island[1], Green)
+    local islandName = PickIslandForLevel(lv)
+    if not islandName then Log("Sem ilha", Red); return end
+    if TeleportToIsland(islandName) then
+        Log("TP → " .. islandName, Green)
     else
-        Log("Ilha " .. island[1] .. " não achada", Red)
+        Log("TP falhou: " .. islandName, Red)
     end
 end
 
@@ -888,51 +903,49 @@ local missionPage = CreateTab("Missão")
 AddLabel(missionPage, "Pegar missão", Neon)
 AddButton(missionPage, "📜 Missão (ilha atual)", function()
     local lv = GetPlayerLevel()
-    local island = PickIslandForLevel(lv)
-    if island then
-        local pos = GetIslandPos(island)
-        TakeMission(island, pos)
+    local name = PickIslandForLevel(lv)
+    if name then
+        local sea = GetCurrentSea()
+        local pos = nil
+        if sea > 0 then
+            for _, isl in ipairs(SeaIslands[sea]) do
+                if isl[1] == name then pos = isl[2].Position; break end
+            end
+        end
+        TakeMission(name, pos)
     else
         Log("Sem ilha", Red)
     end
 end)
-for _, isl in ipairs(IslandData) do
-    AddButton(missionPage, "📜 " .. isl[1], function()
-        local pos = GetIslandPos(isl)
-        TakeMission(isl, pos)
-    end)
+
+local sea = GetCurrentSea()
+if sea > 0 then
+    for _, isl in ipairs(SeaIslands[sea]) do
+        AddButton(missionPage, "📜 " .. isl[1], function()
+            TakeMission(isl[1], isl[2].Position)
+        end)
+    end
 end
 
 local tpPage = CreateTab("Ilhas")
-AddLabel(tpPage, "Teleporte manual", Neon)
-AddButton(tpPage, "🔍 Diagnosticar ilhas", function()
-    local found, missing = {}, {}
-    for _, isl in ipairs(IslandData) do
-        if FindIslandPart(isl[1]) then
-            table.insert(found, isl[1])
-        else
-            table.insert(missing, isl[1])
-        end
+if sea == 0 then
+    AddLabel(tpPage, "Sea não reconhecido", Red)
+else
+    AddLabel(tpPage, "Sea " .. sea .. " - Ilhas", Neon)
+    for _, isl in ipairs(SeaIslands[sea]) do
+        AddButton(tpPage, "🏝 " .. isl[1], function()
+            if TeleportToCFrame(isl[2]) then
+                Log("TP → " .. isl[1], Green)
+            else
+                Log("TP falhou: " .. isl[1], Red)
+            end
+        end)
     end
-    Log("Achadas: " .. (#found > 0 and table.concat(found, ", ") or "nenhuma"), Green)
-    if #missing > 0 then
-        Log("Faltando: " .. table.concat(missing, ", "), Red)
-    end
-end)
-for _, isl in ipairs(IslandData) do
-    AddButton(tpPage, "🏝 " .. isl[1] .. " (nv " .. isl[2] .. ")", function()
-        local pos = GetIslandPos(isl)
-        if pos then
-            TeleportToPos(pos)
-            Log("TP → " .. isl[1], Green)
-        else
-            Log("Ilha " .. isl[1] .. " não achada", Red)
-        end
-    end)
 end
 
 local cfgPage = CreateTab("Config")
 AddLabel(cfgPage, "GodFruit Hub • Caio", White)
+AddLabel(cfgPage, "Sea atual: " .. (sea > 0 and sea or "?"), Neon)
 AddButton(cfgPage, "🔁 Trocar ilha (nível)", SwitchIslandNow)
 AddButton(cfgPage, "▶ Auto troca (5s)", function() StartAutoSwitch(5) end)
 AddButton(cfgPage, "⏹ Parar auto troca", StopAutoSwitch)
