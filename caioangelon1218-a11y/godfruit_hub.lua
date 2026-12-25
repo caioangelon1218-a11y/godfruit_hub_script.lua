@@ -28,10 +28,11 @@ local Red    = Color3.fromRGB(210, 70, 70)
 local Yellow = Color3.fromRGB(230, 200, 70)
 
 --========================================
---  FORÇAR SEA / NÍVEL (nil = automático)
+--  CONFIGURAÇÃO
 --========================================
-local FORCE_SEA   = 1     -- 1 = Sea 1, 2 = Sea 2, 3 = Sea 3
-local FORCE_LEVEL = 24    -- nível real do jogador (evita bug 2800)
+local FORCE_SEA   = 1
+local FORCE_LEVEL = nil   -- nil = lê o nível real da conta
+local MAX_LEVEL   = 2800  -- teto do farm regular
 
 --========================================
 --                GUI
@@ -154,12 +155,12 @@ local Tabs, Pages = {}, {}
 
 local function CreateTab(name)
     local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 32)
+    btn.Size = UDim2.new(1, 0, 0, 30)
     btn.BackgroundColor3 = Dark
     btn.Text = name
     btn.TextColor3 = White
     btn.Font = Enum.Font.Gotham
-    btn.TextSize = 13
+    btn.TextSize = 12
     btn.BorderSizePixel = 0
     btn.Parent = Sidebar
     Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
@@ -197,12 +198,12 @@ end
 
 local function AddButton(page, text, cb)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -8, 0, 32)
+    b.Size = UDim2.new(1, -8, 0, 30)
     b.BackgroundColor3 = Dark
     b.Text = text
     b.TextColor3 = White
     b.Font = Enum.Font.Gotham
-    b.TextSize = 13
+    b.TextSize = 12
     b.BorderSizePixel = 0
     b.Parent = page
     Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
@@ -232,19 +233,19 @@ end
 
 local function AddLabel(page, text, color)
     local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -8, 0, 22)
+    l.Size = UDim2.new(1, -8, 0, 20)
     l.BackgroundTransparency = 1
     l.Text = text
     l.TextColor3 = color or White
     l.Font = Enum.Font.Gotham
-    l.TextSize = 12
+    l.TextSize = 11
     l.TextXAlignment = Enum.TextXAlignment.Left
     l.Parent = page
     return l
 end
 
 --========================================
---  NÍVEL (corrigido: sem varredura aleatória)
+--  NÍVEL
 --========================================
 local function GetPlayerLevel()
     if FORCE_LEVEL then return FORCE_LEVEL end
@@ -269,10 +270,9 @@ local function GetPlayerLevel()
 end
 
 --========================================
---  DETECÇÃO DE SEA
+--  SEA
 --========================================
-local function GetCurrentSea()
-    if FORCE_SEA then return FORCE_SEA end
+local function GetRealSea()
     local pid = game.PlaceId
     if pid == 2753915549 then return 1
     elseif pid == 4442272183 then return 2
@@ -286,8 +286,18 @@ local function GetCurrentSea()
     return 0
 end
 
+local function IsCorrectSea()
+    local real = GetRealSea()
+    if real == 0 then return true end
+    if real ~= FORCE_SEA then
+        Log("Você está no Sea " .. real .. ", não no Sea " .. FORCE_SEA, Red)
+        return false
+    end
+    return true
+end
+
 --========================================
---  ILHAS POR SEA (CFrame fixo)
+--  ILHAS POR SEA
 --========================================
 local SeaIslands = {
     [1] = {
@@ -332,9 +342,10 @@ local SeaIslands = {
 }
 
 --========================================
---  TELEPORTE (CFrame direto)
+--  TELEPORTE
 --========================================
 local function TeleportToCFrame(cf)
+    if not IsCorrectSea() then return false end
     local char = Player.Character
     if not char then return false end
     local root = char:FindFirstChild("HumanoidRootPart")
@@ -354,7 +365,8 @@ local function TeleportToCFrame(cf)
 end
 
 local function TeleportToIsland(islandName)
-    local sea = GetCurrentSea()
+    if not IsCorrectSea() then return false end
+    local sea = GetRealSea()
     if sea == 0 then
         Log("Sea não reconhecido", Red)
         return false
@@ -369,9 +381,11 @@ local function TeleportToIsland(islandName)
 end
 
 --========================================
---  MISSÕES (nome interno + CFrame NPC)
+--  MISSÕES (Sea 1 + Sea 2 + Sea 3 + Submerged)
 --========================================
 local QuestData = {
+    -- Sea 1
+    {1, 9, "BanditQuest1", 1, CFrame.new(1059.99, 16.92, 1549.28)},
     {10, 14, "JungleQuest", 1, CFrame.new(-1598.09, 35.55, 153.38)},
     {15, 29, "JungleQuest", 2, CFrame.new(-1598.09, 35.55, 153.38)},
     {30, 39, "BuggyQuest1", 1, CFrame.new(-1141.07, 4.10, 3831.55)},
@@ -379,17 +393,72 @@ local QuestData = {
     {60, 74, "DesertQuest", 1, CFrame.new(894.48, 5.14, 4392.43)},
     {75, 89, "DesertQuest", 2, CFrame.new(894.48, 5.14, 4392.43)},
     {90, 99, "SnowQuest", 1, CFrame.new(1389.74, 88.15, -1298.90)},
+    {100, 119, "SnowQuest", 2, CFrame.new(1389.74, 88.15, -1298.90)},
     {120, 149, "MarineQuest2", 1, CFrame.new(-5039.58, 27.35, 4324.68)},
     {150, 174, "SkyQuest", 1, CFrame.new(-4839.53, 716.36, -2619.44)},
+    {175, 189, "SkyQuest", 2, CFrame.new(-4839.53, 716.36, -2619.44)},
     {190, 224, "PrisonerQuest", 1, CFrame.new(5310.61, 8.36, 474.83)},
     {225, 299, "ColosseumQuest", 1, CFrame.new(-1578.95, 7.79, -2985.79)},
     {300, 374, "MagmaQuest", 1, CFrame.new(-5319.16, 12.65, 8519.51)},
     {375, 624, "FishmanQuest", 1, CFrame.new(61122.06, 12.07, 1569.56)},
     {625, 699, "FountainQuest", 1, CFrame.new(5259.42, 38.03, 4051.88)},
+    -- Sea 2
+    {700, 724, "RaiderQuest", 1, CFrame.new(-4418.86, 38.49, 3426.11)},
+    {725, 774, "MercenaryQuest", 1, CFrame.new(-4418.86, 38.49, 3426.11)},
+    {775, 799, "SwanPirateQuest", 1, CFrame.new(-4418.86, 38.49, 3426.11)},
+    {800, 849, "FactoryStaffQuest", 1, CFrame.new(-4418.86, 38.49, 3426.11)},
+    {850, 874, "JeremyQuest", 1, CFrame.new(-4418.86, 38.49, 3426.11)},
+    {875, 899, "MarineLieutenantQuest", 1, CFrame.new(-6509.83, 83.0, -133.0)},
+    {900, 924, "MarineCaptainQuest", 1, CFrame.new(-6509.83, 83.0, -133.0)},
+    {925, 949, "OrbitusQuest", 1, CFrame.new(-6509.83, 83.0, -133.0)},
+    {950, 974, "ZombieQuest", 1, CFrame.new(5696.35, 35.01, -648.19)},
+    {975, 999, "VampireQuest", 1, CFrame.new(5696.35, 35.01, -648.19)},
+    {1000, 1049, "SnowTrooperQuest", 1, CFrame.new(1103.70, 44.35, -1758.55)},
+    {1050, 1099, "WinterWarriorQuest", 1, CFrame.new(1103.70, 44.35, -1758.55)},
+    {1100, 1124, "LabSubordinateQuest", 1, CFrame.new(-317.0, 331.0, 597.0)},
+    {1125, 1174, "HornedWarriorQuest", 1, CFrame.new(-317.0, 331.0, 597.0)},
+    {1175, 1199, "MagmaNinjaQuest", 1, CFrame.new(-317.0, 331.0, 597.0)},
+    {1200, 1249, "LavaPirateQuest", 1, CFrame.new(-317.0, 331.0, 597.0)},
+    {1250, 1274, "ShipDeckhandQuest", 1, CFrame.new(923.4, 125.0, 32853.8)},
+    {1275, 1299, "ShipEngineerQuest", 1, CFrame.new(923.4, 125.0, 32853.8)},
+    {1300, 1324, "ShipStewardQuest", 1, CFrame.new(923.4, 125.0, 32853.8)},
+    {1325, 1349, "ShipOfficerQuest", 1, CFrame.new(923.4, 125.0, 32853.8)},
+    {1350, 1374, "ArcticWarriorQuest", 1, CFrame.new(6148.41, 294.39, -6741.12)},
+    {1375, 1399, "SnowLurkerQuest", 1, CFrame.new(6148.41, 294.39, -6741.12)},
+    {1400, 1424, "AwakenedIceAdmiralQuest", 1, CFrame.new(6148.41, 294.39, -6741.12)},
+    {1425, 1449, "SeaSoldierQuest", 1, CFrame.new(-3032.76, 317.90, -10075.37)},
+    {1450, 1474, "WaterFighterQuest", 1, CFrame.new(-3032.76, 317.90, -10075.37)},
+    {1475, 1499, "TideKeeperQuest", 1, CFrame.new(-3032.76, 317.90, -10075.37)},
+    -- Sea 3
     {1500, 1524, "PiratePortQuest", 1, CFrame.new(-290.07, 42.90, 5581.58)},
     {1525, 1574, "PiratePortQuest", 2, CFrame.new(-290.07, 42.90, 5581.58)},
     {1575, 1599, "DragonCrewQuest", 1, CFrame.new(6735.11, 126.99, -711.09)},
     {1600, 1624, "DragonCrewQuest", 2, CFrame.new(6735.11, 126.99, -711.09)},
+    {1625, 1649, "HauntedQuest1", 1, CFrame.new(-9515.37, 164.01, 5786.06)},
+    {1650, 1674, "HauntedQuest2", 1, CFrame.new(-9515.37, 164.01, 5786.06)},
+    {1675, 1699, "HauntedQuest1", 2, CFrame.new(-9515.37, 164.01, 5786.06)},
+    {1700, 1724, "HauntedQuest2", 2, CFrame.new(-9515.37, 164.01, 5786.06)},
+    {1725, 1774, "NutsIslandQuest", 1, CFrame.new(-1014.42, 149.11, -14555.96)},
+    {1775, 1824, "IceCreamIslandQuest", 1, CFrame.new(-1014.42, 149.11, -14555.96)},
+    {1825, 1874, "CakeIslandQuest", 1, CFrame.new(-1014.42, 149.11, -14555.96)},
+    {1875, 1924, "CocoaIslandQuest", 1, CFrame.new(-1014.42, 149.11, -14555.96)},
+    {1925, 1974, "CandyIslandQuest", 1, CFrame.new(-1014.42, 149.11, -14555.96)},
+    {1975, 2024, "TikiQuest", 1, CFrame.new(-16218.68, 9.09, 445.62)},
+    {2025, 2074, "TikiQuest", 2, CFrame.new(-16218.68, 9.09, 445.62)},
+    {2075, 2124, "TikiQuest", 3, CFrame.new(-16218.68, 9.09, 445.62)},
+    {2125, 2174, "TikiQuest", 4, CFrame.new(-16218.68, 9.09, 445.62)},
+    {2175, 2224, "TikiQuest", 5, CFrame.new(-16218.68, 9.09, 445.62)},
+    {2225, 2274, "TikiQuest", 6, CFrame.new(-16218.68, 9.09, 445.62)},
+    {2275, 2324, "TikiQuest", 7, CFrame.new(-16218.68, 9.09, 445.62)},
+    {2325, 2374, "TikiQuest", 8, CFrame.new(-16218.68, 9.09, 445.62)},
+    {2375, 2450, "TikiQuest", 9, CFrame.new(-16218.68, 9.09, 445.62)},
+    -- Submerged Island (2600-2799)
+    {2600, 2624, "SubmergedQuest1", 1, CFrame.new(0, 0, 0)},
+    {2625, 2649, "SubmergedQuest1", 2, CFrame.new(0, 0, 0)},
+    {2650, 2674, "SubmergedQuest2", 1, CFrame.new(0, 0, 0)},
+    {2675, 2699, "SubmergedQuest2", 2, CFrame.new(0, 0, 0)},
+    {2700, 2724, "SubmergedQuest3", 1, CFrame.new(0, 0, 0)},
+    {2725, 2799, "SubmergedQuest3", 2, CFrame.new(0, 0, 0)},
 }
 
 local function GetQuestForLevel(lv)
@@ -400,7 +469,7 @@ local function GetQuestForLevel(lv)
 end
 
 --========================================
---  ILHAS PARA FARM (por nível)
+--  ILHAS PARA FARM
 --========================================
 local FarmIslands = {
     {15, "Jungle"},
@@ -427,6 +496,7 @@ local FarmIslands = {
 }
 
 local function PickIslandForLevel(lv)
+    if lv >= MAX_LEVEL then return nil end
     local best = nil
     for _, entry in ipairs(FarmIslands) do
         if entry[1] <= lv then best = entry[2] end
@@ -484,7 +554,7 @@ local function StopAutoClick()
 end
 
 --========================================
---  AUTO ACEITAR (botão de GUI)
+--  AUTO ACEITAR
 --========================================
 local AcceptEnabled = false
 local AcceptLoop = nil
@@ -559,15 +629,24 @@ local function StopAutoAccept()
 end
 
 --========================================
---  PEGAR MISSÃO (via InvokeServer)
+--  PEGAR MISSÃO
 --========================================
 local function TakeMission()
+    if not IsCorrectSea() then return false end
+
     local lv = GetPlayerLevel()
+    if lv >= MAX_LEVEL then
+        Log("Nível " .. lv .. " - teto do farm regular (2800). 2800-3000 requer Island Secrets", Yellow)
+        return false
+    end
+
     local q = GetQuestForLevel(lv)
     if not q then
         Log("Sem missão para nível " .. lv, Red)
         return false
     end
+
+    Log("Missão nv " .. lv .. ": " .. q[3] .. " idx " .. q[4], Yellow)
 
     TeleportToCFrame(q[5])
     task.wait(0.6)
@@ -577,7 +656,7 @@ local function TakeMission()
     end)
 
     if ok then
-        Log("Missão aceita: " .. q[3] .. " idx " .. q[4], Green)
+        Log("Missão aceita: " .. q[3], Green)
     else
         Log("Falha ao aceitar missão", Red)
     end
@@ -593,6 +672,151 @@ local function TakeMission()
 
     return ok
 end
+
+--========================================
+--  ESP (baús, frutas, jogadores, bosses)
+--========================================
+local ESP = {
+    Enabled = true,
+    Chests = true,
+    Fruits = true,
+    Players = true,
+    Bosses = true,
+    MaxDistance = 500,
+    Drawings = {},
+}
+
+local BossNames = {
+    [1] = {"Gorilla King", "Chef", "The Saw", "Yeti", "Mob Leader", "Vice Admiral", "Warden", "Swan", "Magma Admiral", "Fishman Lord", "Sky Warlord", "Lightning God", "Cyborg"},
+    [2] = {"Diamond", "Jeremy", "Orbitus", "Don Swan", "Smoke Admiral", "Awakened Ice Admiral", "Tide Keeper"},
+    [3] = {"Stone", "Hydra Leader", "Kilo Admiral", "Captain Elephant", "Beautiful Pirate", "Longma", "Cursed Skeleton Boss", "Cake Queen", "Heaven's Guardian", "Hell's Messenger"},
+}
+
+local FruitNames = {"Dragon", "Leopard", "Kitsune", "Dough", "Venom", "Shadow", "Control", "Spirit", "Portal", "Rumble", "Blizzard", "Pain", "Love", "Spider", "Sound", "Phoenix", "Buddha", "Quake", "Magma", "Ice", "Light", "Dark", "Flame", "Sand", "Rubber", "Barrier", "Diamond", "Door", "Spring", "Bomb", "Smoke", "Spike", "Falcon", "Chop", "Spin", "Blade", "Ghost", "Rocket"}
+
+local function IsFruit(name)
+    for _, fn in ipairs(FruitNames) do
+        if name:find(fn) then return true end
+    end
+    return false
+end
+
+local function IsBoss(name, sea)
+    local list = BossNames[sea]
+    if not list then return false end
+    for _, bn in ipairs(list) do
+        if name == bn or name:find(bn) then return true end
+    end
+    return false
+end
+
+local function CreateESP(obj, color, label)
+    if ESP.Drawings[obj] then return end
+    local box = Drawing.new("Square")
+    box.Thickness = 1
+    box.Color = color
+    box.Filled = false
+    box.Visible = false
+    local text = Drawing.new("Text")
+    text.Size = 14
+    text.Center = true
+    text.Outline = true
+    text.Color = color
+    text.Visible = false
+    ESP.Drawings[obj] = {box = box, text = text, label = label}
+end
+
+local function RemoveESP(obj)
+    local d = ESP.Drawings[obj]
+    if d then
+        d.box:Remove()
+        d.text:Remove()
+        ESP.Drawings[obj] = nil
+    end
+end
+
+local function ScanESP()
+    local char = Player.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    local myPos = hrp.Position
+    local sea = GetRealSea()
+
+    for obj, d in pairs(ESP.Drawings) do
+        if not obj.Parent then RemoveESP(obj) end
+    end
+
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if not ESP.Enabled then break end
+        local shouldESP = false
+        local color = Color3.fromRGB(255, 255, 255)
+        local label = obj.Name
+
+        if ESP.Chests and obj:IsA("BasePart") and obj.Name:find("Chest") then
+            shouldESP = true
+            color = Color3.fromRGB(255, 215, 0)
+            label = "Chest"
+        end
+        if ESP.Fruits and obj:IsA("BasePart") and IsFruit(obj.Name) then
+            shouldESP = true
+            color = Color3.fromRGB(255, 100, 255)
+            label = obj.Name
+        end
+        if ESP.Bosses and obj:IsA("Model") and IsBoss(obj.Name, sea) then
+            local hum = obj:FindFirstChildOfClass("Humanoid")
+            if hum and hum.Health > 0 then
+                shouldESP = true
+                color = Color3.fromRGB(255, 50, 50)
+                label = obj.Name
+            end
+        end
+        if ESP.Players and obj:IsA("Model") then
+            local hum = obj:FindFirstChildOfClass("Humanoid")
+            if hum and hum.Health > 0 then
+                local plr = Players:GetPlayerFromCharacter(obj)
+                if plr and plr ~= Player then
+                    shouldESP = true
+                    color = Color3.fromRGB(0, 255, 100)
+                    label = plr.Name
+                end
+            end
+        end
+
+        if shouldESP then
+            local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
+            local dist = (pos - myPos).Magnitude
+            if dist <= ESP.MaxDistance then
+                if not ESP.Drawings[obj] then CreateESP(obj, color, label) end
+                local d = ESP.Drawings[obj]
+                local screenPos, onScreen = Workspace.CurrentCamera:WorldToViewportPoint(pos)
+                if onScreen then
+                    d.box.Visible = true
+                    d.text.Visible = true
+                    d.box.Position = Vector2.new(screenPos.X - 15, screenPos.Y - 15)
+                    d.box.Size = Vector2.new(30, 30)
+                    d.text.Position = Vector2.new(screenPos.X, screenPos.Y - 25)
+                    d.text.Text = label .. " [" .. math.floor(dist) .. "m]"
+                else
+                    d.box.Visible = false
+                    d.text.Visible = false
+                end
+            else
+                local d = ESP.Drawings[obj]
+                if d then
+                    d.box.Visible = false
+                    d.text.Visible = false
+                end
+            end
+        end
+    end
+end
+
+task.spawn(function()
+    while true do
+        if ESP.Enabled then pcall(ScanESP) end
+        task.wait(0.4)
+    end
+end)
 
 --========================================
 --  FARM DE COMBATE
@@ -627,15 +851,16 @@ local function FindEnemiesNear(originPos, radius)
 end
 
 local function StartCombatFarm()
+    if not IsCorrectSea() then return end
     if CombatEnabled then return end
     CombatEnabled = true
     Log("Combate INICIADO", Green)
     CombatLoop = task.spawn(function()
         while CombatEnabled do
+            if not IsCorrectSea() then CombatEnabled = false; break end
             local char = Player.Character
             local myHrp = char and char:FindFirstChild("HumanoidRootPart")
             local myPos = myHrp and myHrp.Position or Vector3.new(0, 0, 0)
-
             local enemies = FindEnemiesNear(myPos, 250)
             if #enemies > 0 then
                 local killed = 0
@@ -648,9 +873,7 @@ local function StartCombatFarm()
                         local pos = hrp and hrp.Position or npc:GetPivot().Position
                         TeleportToCFrame(CFrame.new(pos + Vector3.new(0, 6, 0)))
                         task.wait(0.2)
-
                         if not AutoClickEnabled then StartAutoClick() end
-
                         local t0 = tick()
                         while tick() - t0 < 20 do
                             if not CombatEnabled then break end
@@ -672,9 +895,7 @@ local function StartCombatFarm()
                         end
                     end
                 end
-                if killed > 0 then
-                    Log("Ciclo: " .. killed .. " mortos", Green)
-                end
+                if killed > 0 then Log("Ciclo: " .. killed .. " mortos", Green) end
             else
                 Log("Sem inimigos por perto", Yellow)
                 task.wait(2)
@@ -702,20 +923,23 @@ local CurrentIsland = nil
 local LastLevel = 0
 
 local function FarmTick()
+    if not IsCorrectSea() then return end
+
     local lv = GetPlayerLevel()
-    if lv <= 0 then
-        Log("Nível não detectado", Red)
-        return
-    end
+    if lv <= 0 then Log("Nível não detectado", Red); return end
+
     if lv ~= LastLevel then
         Log("Nível: " .. lv, Green)
         LastLevel = lv
     end
-    local islandName = PickIslandForLevel(lv)
-    if not islandName then
-        Log("Sem ilha para nv " .. lv, Red)
+
+    if lv >= MAX_LEVEL then
+        Log("Nível " .. lv .. " - teto 2800 atingido. 2800-3000 via Island Secrets", Yellow)
         return
     end
+
+    local islandName = PickIslandForLevel(lv)
+    if not islandName then Log("Sem ilha para nv " .. lv, Red); return end
 
     if islandName ~= CurrentIsland then
         Log("→ Ilha: " .. islandName, Yellow)
@@ -723,24 +947,20 @@ local function FarmTick()
         if ok then
             StopCombatFarm()
             task.wait(0.3)
-
             TakeMission()
-
             CurrentIsland = islandName
             task.wait(0.3)
-
             StartCombatFarm()
         else
             Log("TP falhou: " .. islandName, Red)
         end
     end
 
-    if not CombatEnabled and CurrentIsland then
-        StartCombatFarm()
-    end
+    if not CombatEnabled and CurrentIsland then StartCombatFarm() end
 end
 
 local function StartFarm()
+    if not IsCorrectSea() then return end
     if FarmEnabled then return end
     FarmEnabled = true
     CurrentIsland = nil
@@ -768,14 +988,16 @@ local function StopFarm()
 end
 
 --========================================
---  TROCA AUTOMÁTICA DE ILHA
+--  TROCA AUTOMÁTICA
 --========================================
 local AutoSwitchEnabled = false
 local AutoSwitchLoop = nil
 
 local function SwitchIslandNow()
+    if not IsCorrectSea() then return end
     local lv = GetPlayerLevel()
     if lv <= 0 then Log("Nv 0", Red); return end
+    if lv >= MAX_LEVEL then Log("Nível máximo atingido", Yellow); return end
     local islandName = PickIslandForLevel(lv)
     if not islandName then Log("Sem ilha", Red); return end
     if TeleportToIsland(islandName) then
@@ -786,6 +1008,7 @@ local function SwitchIslandNow()
 end
 
 local function StartAutoSwitch(interval)
+    if not IsCorrectSea() then return end
     if AutoSwitchEnabled then return end
     AutoSwitchEnabled = true
     AutoSwitchLoop = task.spawn(function()
@@ -822,12 +1045,16 @@ AddButton(farmPage, "🔄 Ler nível agora", function()
     local lv = GetPlayerLevel()
     lvlLabel.Text = "Nível: " .. lv
     Log("Nível lido: " .. lv, lv > 0 and Green or Red)
+    if lv >= MAX_LEVEL then
+        Log("Teto 2800 atingido. 2800-3000 via Island Secrets", Yellow)
+    end
 end)
 
 local missionPage = CreateTab("Missão")
 AddLabel(missionPage, "Pegar missão (nível atual)", Neon)
 AddButton(missionPage, "📜 Pegar missão automática", TakeMission)
 AddButton(missionPage, "📜 Sair do NPC e combater", function()
+    if not IsCorrectSea() then return end
     local char = Player.Character
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     if hrp then
@@ -838,13 +1065,13 @@ AddButton(missionPage, "📜 Sair do NPC e combater", function()
 end)
 
 local tpPage = CreateTab("Ilhas")
-local sea = GetCurrentSea()
-if sea == 0 then
-    AddLabel(tpPage, "Sea não reconhecido", Red)
-    AddLabel(tpPage, "PlaceId: " .. tostring(game.PlaceId), Yellow)
-else
-    AddLabel(tpPage, "Sea " .. sea .. " - Ilhas", Neon)
-    for _, isl in ipairs(SeaIslands[sea]) do
+AddLabel(tpPage, "Selecione o Sea:", Neon)
+AddButton(tpPage, "1 - Sea Um", function()
+    FORCE_SEA = 1
+    Log("Sea selecionado: 1", Green)
+    tpPage:ClearAllChildren()
+    AddLabel(tpPage, "Sea 1 - Ilhas", Neon)
+    for _, isl in ipairs(SeaIslands[1]) do
         AddButton(tpPage, "🏝 " .. isl[1], function()
             if TeleportToCFrame(isl[2]) then
                 Log("TP → " .. isl[1], Green)
@@ -853,14 +1080,71 @@ else
             end
         end)
     end
-end
+end)
+AddButton(tpPage, "2 - Sea Dois", function()
+    FORCE_SEA = 2
+    Log("Sea selecionado: 2", Green)
+    tpPage:ClearAllChildren()
+    AddLabel(tpPage, "Sea 2 - Ilhas", Neon)
+    for _, isl in ipairs(SeaIslands[2]) do
+        AddButton(tpPage, "🏝 " .. isl[1], function()
+            if TeleportToCFrame(isl[2]) then
+                Log("TP → " .. isl[1], Green)
+            else
+                Log("TP falhou: " .. isl[1], Red)
+            end
+        end)
+    end
+end)
+AddButton(tpPage, "3 - Sea Três", function()
+    FORCE_SEA = 3
+    Log("Sea selecionado: 3", Green)
+    tpPage:ClearAllChildren()
+    AddLabel(tpPage, "Sea 3 - Ilhas", Neon)
+    for _, isl in ipairs(SeaIslands[3]) do
+        AddButton(tpPage, "🏝 " .. isl[1], function()
+            if TeleportToCFrame(isl[2]) then
+                Log("TP → " .. isl[1], Green)
+            else
+                Log("TP falhou: " .. isl[1], Red)
+            end
+        end)
+    end
+end)
+
+local espPage = CreateTab("ESP")
+AddLabel(espPage, "ESP (ver através das paredes)", Neon)
+AddButton(espPage, "ESP Geral: ON/OFF", function()
+    ESP.Enabled = not ESP.Enabled
+    if not ESP.Enabled then
+        for obj, _ in pairs(ESP.Drawings) do RemoveESP(obj) end
+    end
+    Log("ESP: " .. (ESP.Enabled and "ON" or "OFF"), ESP.Enabled and Green or Yellow)
+end)
+AddButton(espPage, "Baús: ON/OFF", function()
+    ESP.Chests = not ESP.Chests
+    Log("Baús ESP: " .. (ESP.Chests and "ON" or "OFF"), Green)
+end)
+AddButton(espPage, "Frutas: ON/OFF", function()
+    ESP.Fruits = not ESP.Fruits
+    Log("Frutas ESP: " .. (ESP.Fruits and "ON" or "OFF"), Green)
+end)
+AddButton(espPage, "Jogadores: ON/OFF", function()
+    ESP.Players = not ESP.Players
+    Log("Jogadores ESP: " .. (ESP.Players and "ON" or "OFF"), Green)
+end)
+AddButton(espPage, "Bosses: ON/OFF", function()
+    ESP.Bosses = not ESP.Bosses
+    Log("Bosses ESP: " .. (ESP.Bosses and "ON" or "OFF"), Green)
+end)
 
 local cfgPage = CreateTab("Config")
 AddLabel(cfgPage, "GodFruit Hub • Caio", White)
-AddLabel(cfgPage, "Sea atual: " .. (sea > 0 and sea or "?"), Neon)
+AddLabel(cfgPage, "Sea selecionado: " .. tostring(FORCE_SEA), Neon)
+AddLabel(cfgPage, "Sea real: " .. tostring(GetRealSea()), Yellow)
 AddLabel(cfgPage, "PlaceId: " .. tostring(game.PlaceId), Yellow)
-AddLabel(cfgPage, "FORCE_SEA: " .. tostring(FORCE_SEA or "auto"), Yellow)
 AddLabel(cfgPage, "FORCE_LEVEL: " .. tostring(FORCE_LEVEL or "auto"), Yellow)
+AddLabel(cfgPage, "MAX_LEVEL: " .. tostring(MAX_LEVEL), Yellow)
 AddButton(cfgPage, "🔁 Trocar ilha (nível)", SwitchIslandNow)
 AddButton(cfgPage, "▶ Auto troca (5s)", function() StartAutoSwitch(5) end)
 AddButton(cfgPage, "⏹ Parar auto troca", StopAutoSwitch)
