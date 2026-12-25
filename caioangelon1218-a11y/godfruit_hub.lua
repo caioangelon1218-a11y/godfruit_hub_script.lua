@@ -31,7 +31,7 @@ local Yellow = Color3.fromRGB(230, 200, 70)
 --========================================
 --  CONFIGURAÇÃO
 --========================================
-local FORCE_SEA   = 1
+local FORCE_SEA   = nil   -- nil = detecção automática
 local FORCE_LEVEL = nil
 local MAX_LEVEL   = 2800
 
@@ -264,7 +264,7 @@ local function GetPlayerLevel()
 end
 
 --========================================
---  SEA
+--  SEA (detecção automática)
 --========================================
 local function GetRealSea()
     local pid = game.PlaceId
@@ -281,13 +281,7 @@ local function GetRealSea()
 end
 
 local function IsCorrectSea()
-    local real = GetRealSea()
-    if real == 0 then return true end
-    if real ~= FORCE_SEA then
-        Log("Você está no Sea " .. real .. ", não no Sea " .. FORCE_SEA, Red)
-        return false
-    end
-    return true
+    return GetRealSea() > 0
 end
 
 --========================================
@@ -372,7 +366,7 @@ local function TeleportToIsland(islandName)
 end
 
 --========================================
---  MISSÕES (NPCs CORRETOS - extraídos de zasw1010923/Blox-fruits)
+--  MISSÕES (NPCs CORRETOS)
 --========================================
 local QuestData = {
     -- Sea 1
@@ -393,7 +387,7 @@ local QuestData = {
     {300, 374, "MagmaQuest", 1, CFrame.new(-5319.16, 12.65, 8519.51)},
     {375, 624, "FishmanQuest", 1, CFrame.new(61122.06, 12.07, 1569.56)},
     {625, 699, "FountainQuest", 1, CFrame.new(5259.42, 38.03, 4051.88)},
-    -- Sea 2 (CFrames reais de zasw1010923/Blox-fruits)
+    -- Sea 2
     {700, 724, "RaiderQuest", 1, CFrame.new(-4418.86, 38.49, 3426.11)},
     {725, 774, "MercenaryQuest", 1, CFrame.new(-4418.86, 38.49, 3426.11)},
     {775, 799, "SwanPirateQuest", 1, CFrame.new(-4418.86, 38.49, 3426.11)},
@@ -419,7 +413,7 @@ local QuestData = {
     {1425, 1449, "ForgottenQuest", 1, CFrame.new(-3054.44, 235.54, -10142.81)},
     {1450, 1474, "WaterFighterQuest", 1, CFrame.new(-3032.76, 317.90, -10075.37)},
     {1475, 1499, "TideKeeperQuest", 1, CFrame.new(-3032.76, 317.90, -10075.37)},
-    -- Sea 3 (CFrames reais de zasw1010923/Blox-fruits)
+    -- Sea 3
     {1500, 1524, "PiratePortQuest", 1, CFrame.new(-290.07, 42.90, 5581.58)},
     {1525, 1574, "PiratePortQuest", 2, CFrame.new(-290.07, 42.90, 5581.58)},
     {1575, 1599, "DragonCrewQuest", 1, CFrame.new(6735.11, 126.99, -711.09)},
@@ -479,7 +473,7 @@ local function PickIslandForLevel(lv)
 end
 
 --========================================
---  VOO (FLY) - estilo mobile
+--  VOO (FLY)
 --========================================
 local FlyEnabled = false
 local FlyBV, FlyBG = nil, nil
@@ -518,7 +512,6 @@ local function StopFly()
     Log("Voo DESATIVADO", Yellow)
 end
 
--- Loop de voo (segue a câmera)
 task.spawn(function()
     while true do
         if FlyEnabled then
@@ -655,7 +648,7 @@ local function StopAutoAccept()
 end
 
 --========================================
---  PEGAR MISSÃO (NPC correto)
+--  PEGAR MISSÃO
 --========================================
 local function TakeMission()
     if not IsCorrectSea() then return false end
@@ -737,7 +730,6 @@ end
 --========================================
 local AutoStatsEnabled = false
 local AutoStatsLoop = nil
-local AutoStatsPriority = {"Melee", "Defense", "Sword", "Gun", "Blox Fruit"}
 local AutoStatsCurrent = "Melee"
 
 local function DistributeStat(statName)
@@ -1032,7 +1024,7 @@ local function StartFarm()
     CurrentIsland = nil
     LastLevel = 0
     StartAutoAccept()
-    StartFly()  -- VOO ATIVADO JUNTO COM O FARM
+    StartFly()
     Log("Farm completo INICIADO (com voo)", Green)
     FarmLoop = task.spawn(function()
         while FarmEnabled do
@@ -1051,7 +1043,7 @@ local function StopFarm()
     StopCombatFarm()
     StopAutoAccept()
     StopAutoClick()
-    StopFly()  -- VOO DESATIVADO JUNTO
+    StopFly()
     Log("Farm PARADO (voo desligado)", Yellow)
 end
 
@@ -1155,43 +1147,31 @@ AddButton(statsPage, "▶ Auto Stats: BLOX FRUIT", function()
 end)
 AddButton(statsPage, "⏹ PARAR Auto Stats", StopAutoStats)
 
+-- Aba Ilhas: carrega automaticamente o Sea atual
 local tpPage = CreateTab("Ilhas")
-AddLabel(tpPage, "Selecione o Sea:", Neon)
-AddButton(tpPage, "1 - Sea Um", function()
-    FORCE_SEA = 1
-    Log("Sea 1 selecionado", Green)
+
+local function RefreshIslandList()
     tpPage:ClearAllChildren()
-    AddLabel(tpPage, "Sea 1 - Ilhas", Neon)
-    for _, isl in ipairs(SeaIslands[1]) do
+    local sea = GetRealSea()
+    if sea == 0 then
+        AddLabel(tpPage, "Sea não reconhecido", Red)
+        AddLabel(tpPage, "PlaceId: " .. tostring(game.PlaceId), Yellow)
+        return
+    end
+    AddLabel(tpPage, "Sea " .. sea .. " - Ilhas", Neon)
+    for _, isl in ipairs(SeaIslands[sea]) do
         AddButton(tpPage, "🏝 " .. isl[1], function()
             if TeleportToCFrame(isl[2]) then Log("TP → " .. isl[1], Green)
             else Log("TP falhou: " .. isl[1], Red) end
         end)
     end
-end)
-AddButton(tpPage, "2 - Sea Dois", function()
-    FORCE_SEA = 2
-    Log("Sea 2 selecionado", Green)
-    tpPage:ClearAllChildren()
-    AddLabel(tpPage, "Sea 2 - Ilhas", Neon)
-    for _, isl in ipairs(SeaIslands[2]) do
-        AddButton(tpPage, "🏝 " .. isl[1], function()
-            if TeleportToCFrame(isl[2]) then Log("TP → " .. isl[1], Green)
-            else Log("TP falhou: " .. isl[1], Red) end
-        end)
-    end
-end)
-AddButton(tpPage, "3 - Sea Três", function()
-    FORCE_SEA = 3
-    Log("Sea 3 selecionado", Green)
-    tpPage:ClearAllChildren()
-    AddLabel(tpPage, "Sea 3 - Ilhas", Neon)
-    for _, isl in ipairs(SeaIslands[3]) do
-        AddButton(tpPage, "🏝 " .. isl[1], function()
-            if TeleportToCFrame(isl[2]) then Log("TP → " .. isl[1], Green)
-            else Log("TP falhou: " .. isl[1], Red) end
-        end)
-    end
+end
+
+RefreshIslandList()
+
+AddButton(tpPage, "🔄 Re-detectar Sea", function()
+    RefreshIslandList()
+    Log("Sea re-detectado: " .. GetRealSea(), Green)
 end)
 
 local espPage = CreateTab("ESP")
@@ -1222,9 +1202,12 @@ end)
 
 local cfgPage = CreateTab("Config")
 AddLabel(cfgPage, "GodFruit Hub • Caio", White)
-AddLabel(cfgPage, "Sea: " .. tostring(FORCE_SEA), Neon)
-AddLabel(cfgPage, "Sea real: " .. tostring(GetRealSea()), Yellow)
+AddLabel(cfgPage, "Sea detectado: " .. tostring(GetRealSea()), Neon)
 AddLabel(cfgPage, "PlaceId: " .. tostring(game.PlaceId), Yellow)
+AddButton(cfgPage, "🔄 Re-detectar Sea", function()
+    RefreshIslandList()
+    Log("Sea re-detectado: " .. GetRealSea(), Green)
+end)
 AddButton(cfgPage, "🔁 Trocar ilha (nível)", SwitchIslandNow)
 AddButton(cfgPage, "▶ Auto troca (5s)", function() StartAutoSwitch(5) end)
 AddButton(cfgPage, "⏹ Parar auto troca", StopAutoSwitch)
@@ -1267,4 +1250,4 @@ Float.MouseButton1Click:Connect(function()
     Main.Visible = not Main.Visible
 end)
 
-Log("GodFruit Hub • Caio carregado (ESP OFF)", Green)
+Log("GodFruit Hub • Caio carregado (Sea: " .. tostring(GetRealSea()) .. ")", Green)
