@@ -1,5 +1,5 @@
 --========================================
---        GODFRUIT HUB  V5
+--        GODFRUIT HUB  V7
 --     Interface azul neon/preto
 --          Criador: Caio
 --  Farm + Missão + Combate + Anti-dano
@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local VirtualInputManager = game:GetService("VirtualInputManager")
 local VirtualUser = game:GetService("VirtualUser")
 local RunService = game:GetService("RunService")
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui", 10)
@@ -62,7 +63,7 @@ local Title = Instance.new("TextLabel")
 Title.Size = UDim2.new(1, -60, 1, 0)
 Title.Position = UDim2.new(0, 16, 0, 0)
 Title.BackgroundTransparency = 1
-Title.Text = "GODFRUIT HUB  •  V5  •  by Caio"
+Title.Text = "GODFRUIT HUB  •  V7  •  by Caio"
 Title.TextColor3 = Neon
 Title.TextXAlignment = Enum.TextXAlignment.Left
 Title.Font = Enum.Font.GothamBold
@@ -409,7 +410,6 @@ local function FindNearestQuestNPC()
     return best, bestIslandName, bestDist
 end
 
--- Mantido para botões manuais de ilha específica
 local function FindQuestNPC(island, originPos)
     local terms = {"quest", "mission", "missao", "missão", "giver", "npc", island[1]:lower()}
     local best, bestDist = nil, math.huge
@@ -431,6 +431,31 @@ local function FindQuestNPC(island, originPos)
         end
     end
     return best
+end
+
+local function FindIslandEnemies(island, originPos, radius)
+    if not island then return {} end
+    radius = radius or 250
+    local terms = island[3] or {}
+    local enemies = {}
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("Model") then
+            local hum = obj:FindFirstChildOfClass("Humanoid")
+            if hum and hum.Health > 0 then
+                local n = obj.Name:lower()
+                for _, t in ipairs(terms) do
+                    if n:find(t, 1, true) then
+                        local pos = obj:GetPivot().Position
+                        if not originPos or (pos - originPos).Magnitude < radius then
+                            table.insert(enemies, obj)
+                        end
+                        break
+                    end
+                end
+            end
+        end
+    end
+    return enemies
 end
 
 --========================================
@@ -777,7 +802,7 @@ local function FirePrompt(obj)
 end
 
 --========================================
---  PEGAR MISSÃO MAIS PRÓXIMA (ignora nível)
+--  PEGAR MISSÃO MAIS PRÓXIMA
 --========================================
 local function TakeNearestMission()
     local npc, islandName, dist = FindNearestQuestNPC()
@@ -854,7 +879,9 @@ local function TakeNearestMission()
     return accepted or fired > 0, islandName
 end
 
--- Mantido para botões manuais de ilha específica
+--========================================
+--  PEGAR MISSÃO POR ILHA (manual)
+--========================================
 local function TakeMissionDirect(island)
     if not island then Log("Ilha inválida", Red); return false end
     local npc = FindQuestNPC(island, nil)
@@ -927,7 +954,7 @@ local function TakeMissionDirect(island)
 end
 
 --========================================
---  FARM DE COMBATE (inimigos perto do jogador)
+--  FARM DE COMBATE (inimigos perto)
 --========================================
 local CombatEnabled = false
 local CombatLoop = nil
@@ -1047,7 +1074,6 @@ local function FarmTick()
         LastLevel = lv
     end
 
-    -- SEMPRE pega a missão mais próxima (ignora nível)
     if not CurrentIsland then
         Log("→ Pegando missão mais próxima", Yellow)
         StopCombatFarm()
@@ -1203,9 +1229,9 @@ for _, isl in ipairs(IslandData) do
 end
 
 local cfgPage = CreateTab("Config")
-AddLabel(cfgPage, "GodFruit Hub V5 • by Caio", Neon)
+AddLabel(cfgPage, "GodFruit Hub V7 • by Caio", Neon)
 AddLabel(cfgPage, "Interface azul neon/preto", White)
-AddLabel(cfgPage, "Jogo: " .. tostring(game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name), White)
+AddLabel(cfgPage, "Jogo: " .. tostring(MarketplaceService:GetProductInfo(game.PlaceId).Name), White)
 AddButton(cfgPage, "🔁 Trocar ilha (nível)", SwitchIslandNow)
 AddButton(cfgPage, "▶ Auto troca (5s)", function() StartAutoSwitch(5) end)
 AddButton(cfgPage, "⏹ Parar auto troca", StopAutoSwitch)
@@ -1276,4 +1302,4 @@ Float.MouseButton1Click:Connect(function()
     Main.Visible = not Main.Visible
 end)
 
-Log("GodFruit Hub V5 by Caio — Carregado OK", Green)
+Log("GodFruit Hub V7 by Caio — Carregado OK", Green)
