@@ -3,6 +3,7 @@
 --     Interface azul neon/preto
 --          Criador: Caio
 --  Farm + Missão + Combate + Anti-dano
+--   Ilhas separadas por Sea
 --========================================
 
 local Players = game:GetService("Players")
@@ -18,7 +19,7 @@ local PlayerGui = Player:WaitForChild("PlayerGui", 10)
 local old = PlayerGui:FindFirstChild("GodFruitHub")
 if old then old:Destroy() end
 
--- CORES: azul neon + preto
+-- CORES
 local Neon   = Color3.fromRGB(0, 200, 255)
 local Neon2  = Color3.fromRGB(0, 140, 220)
 local Black  = Color3.fromRGB(10, 10, 14)
@@ -38,8 +39,8 @@ ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = PlayerGui
 
 local Main = Instance.new("Frame")
-Main.Size = UDim2.new(0, 500, 0, 380)
-Main.Position = UDim2.new(0.5, -250, 0.5, -190)
+Main.Size = UDim2.new(0, 520, 0, 400)
+Main.Position = UDim2.new(0.5, -260, 0.5, -200)
 Main.BackgroundColor3 = Black
 Main.BorderSizePixel = 0
 Main.Active = true
@@ -146,12 +147,12 @@ local Tabs, Pages = {}, {}
 
 local function CreateTab(name)
     local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 34)
+    btn.Size = UDim2.new(1, 0, 0, 30)
     btn.BackgroundColor3 = Black
     btn.Text = name
     btn.TextColor3 = White
     btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 13
+    btn.TextSize = 12
     btn.BorderSizePixel = 0
     btn.AutoButtonColor = false
     btn.Parent = Sidebar
@@ -191,12 +192,12 @@ end
 
 local function AddButton(page, text, cb)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -8, 0, 34)
+    b.Size = UDim2.new(1, -8, 0, 32)
     b.BackgroundColor3 = Black
     b.Text = text
     b.TextColor3 = White
     b.Font = Enum.Font.Gotham
-    b.TextSize = 13
+    b.TextSize = 12
     b.BorderSizePixel = 0
     b.AutoButtonColor = false
     b.Parent = page
@@ -223,12 +224,12 @@ end
 
 local function AddLabel(page, text, color)
     local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -8, 0, 22)
+    l.Size = UDim2.new(1, -8, 0, 20)
     l.BackgroundTransparency = 1
     l.Text = text
     l.TextColor3 = color or Neon
     l.Font = Enum.Font.GothamBold
-    l.TextSize = 12
+    l.TextSize = 11
     l.TextXAlignment = Enum.TextXAlignment.Left
     l.Parent = page
     return l
@@ -252,7 +253,7 @@ local function GetNPCPosition(npc)
 end
 
 --========================================
---  NÍVEL (retorna nil se não achar)
+--  NÍVEL
 --========================================
 local function GetPlayerLevel()
     local ls = Player:FindFirstChild("leaderstats")
@@ -302,9 +303,9 @@ local function GetPlayerLevel()
 end
 
 --========================================
---  ILHAS
+--  ILHAS SEPARADAS POR SEA
 --========================================
-local IslandData = {
+local FirstSea = {
     {"Jungle",           15,   {"bandit", "bandido", "pirate", "pirata"}},
     {"Pirate Village",   30,   {"pirate", "pirata", "bandit", "bandido"}},
     {"Desert",           60,   {"bandit", "bandido", "camel", "camelo"}},
@@ -317,6 +318,9 @@ local IslandData = {
     {"Magma Village",    300,  {"bandit", "bandido", "magma"}},
     {"Underwater City",  375,  {"bandit", "bandido", "fishman", "homem-peixe"}},
     {"Fountain City",    625,  {"bandit", "bandido", "guard", "guarda"}},
+}
+
+local SecondSea = {
     {"Kingdom of Rose",  700,  {"bandit", "bandido", "pirate", "pirata"}},
     {"Green Zone",       875,  {"bandit", "bandido", "rebel", "rebelde"}},
     {"Graveyard",        925,  {"zombie", "zumbi", "bandit", "bandido"}},
@@ -325,6 +329,9 @@ local IslandData = {
     {"Ice Castle",       1350, {"bandit", "bandido", "ice", "gelo"}},
     {"Forgotten Island", 1425, {"bandit", "bandido", "pirate", "pirata"}},
     {"Port Town",        1500, {"bandit", "bandido", "pirate", "pirata"}},
+}
+
+local ThirdSea = {
     {"Hydra Island",     1575, {"bandit", "bandido", "hydra", "hidra"}},
     {"Great Tree",       1700, {"bandit", "bandido", "tree", "arvore"}},
     {"Floating Turtle",  1775, {"bandit", "bandido", "turtle", "tartaruga"}},
@@ -332,6 +339,11 @@ local IslandData = {
     {"Sea of Treats",    2075, {"bandit", "bandido", "candy", "doce"}},
     {"Tiki Outpost",     2450, {"bandit", "bandido", "tiki"}},
 }
+
+local IslandData = {}
+for _, isl in ipairs(FirstSea) do table.insert(IslandData, isl) end
+for _, isl in ipairs(SecondSea) do table.insert(IslandData, isl) end
+for _, isl in ipairs(ThirdSea) do table.insert(IslandData, isl) end
 
 local function PickIslandForLevel(lv)
     if not lv or lv <= 0 then return nil end
@@ -364,9 +376,6 @@ local function GetIslandPos(island)
     return hrp and hrp.Position or nil
 end
 
---========================================
---  NPC MAIS PRÓXIMO (ignora nível)
---========================================
 local function FindNearestQuestNPC()
     local char, hrp = GetChar()
     if not hrp then return nil, nil, math.huge end
@@ -389,7 +398,6 @@ local function FindNearestQuestNPC()
                     end
                 end
             end
-
             if isQuest then
                 local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
                 local d = (pos - hrp.Position).Magnitude
@@ -406,7 +414,6 @@ local function FindNearestQuestNPC()
             end
         end
     end
-
     return best, bestIslandName, bestDist
 end
 
@@ -431,31 +438,6 @@ local function FindQuestNPC(island, originPos)
         end
     end
     return best
-end
-
-local function FindIslandEnemies(island, originPos, radius)
-    if not island then return {} end
-    radius = radius or 250
-    local terms = island[3] or {}
-    local enemies = {}
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("Model") then
-            local hum = obj:FindFirstChildOfClass("Humanoid")
-            if hum and hum.Health > 0 then
-                local n = obj.Name:lower()
-                for _, t in ipairs(terms) do
-                    if n:find(t, 1, true) then
-                        local pos = obj:GetPivot().Position
-                        if not originPos or (pos - originPos).Magnitude < radius then
-                            table.insert(enemies, obj)
-                        end
-                        break
-                    end
-                end
-            end
-        end
-    end
-    return enemies
 end
 
 --========================================
@@ -633,7 +615,7 @@ local function StartGodMode()
             end)
         end
     else
-        Log("hookmetamethod indisponível, usando só HP travado", Yellow)
+        Log("hookmetamethod indisponível", Yellow)
     end
     GodModeLoop = task.spawn(function()
         while GodModeEnabled do
@@ -698,26 +680,50 @@ local function StopAutoClick()
 end
 
 --========================================
---  AUTO ACEITAR
+--  AUTO ACEITAR (melhorado)
 --========================================
 local AcceptEnabled = false
 local AcceptLoop = nil
 local AcceptTerms = {
     "aceitar", "accept", "yes", "sim", "ok", "confirmar", "confirm",
     "start", "iniciar", "começar", "comecar", "begin", "go", "ir",
-    "quest", "missão", "missao", "take", "pegar"
+    "quest", "missão", "missao", "take", "pegar",
+    "prosseguir", "continuar", "vamos", "bora", "fazer", "do",
+    "receber", "receive", "entrar", "join",
+}
+local BadTerms = {
+    "fechar", "close", "cancelar", "cancel", "voltar", "back",
+    "sair", "exit", "no", "não", "nao", "decline", "recusar"
 }
 
 local function FindAcceptButton()
+    -- 1) Por texto
     for _, gui in ipairs(PlayerGui:GetChildren()) do
         if gui:IsA("ScreenGui") and gui.Name ~= "GodFruitHub" and gui.Enabled then
             for _, obj in ipairs(gui:GetDescendants()) do
                 if (obj:IsA("TextButton") or obj:IsA("ImageButton")) and obj.Visible then
-                    if obj.AbsoluteSize.X > 20 and obj.AbsoluteSize.Y > 20 then
+                    if obj.AbsoluteSize.X > 15 and obj.AbsoluteSize.Y > 15 then
                         local txt = (obj.Text or obj.Name or ""):lower()
                         for _, term in ipairs(AcceptTerms) do
                             if txt:find(term, 1, true) then return obj end
                         end
+                    end
+                end
+            end
+        end
+    end
+    -- 2) Por exclusão (botão grande que não é "fechar")
+    for _, gui in ipairs(PlayerGui:GetChildren()) do
+        if gui:IsA("ScreenGui") and gui.Name ~= "GodFruitHub" and gui.Enabled then
+            for _, obj in ipairs(gui:GetDescendants()) do
+                if (obj:IsA("TextButton") or obj:IsA("ImageButton")) and obj.Visible then
+                    if obj.AbsoluteSize.X > 60 and obj.AbsoluteSize.Y > 25 then
+                        local txt = (obj.Text or obj.Name or ""):lower()
+                        local isBad = false
+                        for _, bad in ipairs(BadTerms) do
+                            if txt:find(bad, 1, true) then isBad = true; break end
+                        end
+                        if not isBad and txt ~= "" then return obj end
                     end
                 end
             end
@@ -732,16 +738,21 @@ local function ClickGuiButton(btn)
     local size = btn.AbsoluteSize
     local x = math.floor(pos.X + size.X / 2)
     local y = math.floor(pos.Y + size.Y / 2)
+
     local ok = pcall(function()
         VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 1)
-        task.wait(0.05)
+        task.wait(0.08)
         VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 1)
     end)
     if ok then return true end
-    pcall(function()
+    ok = pcall(function()
         VirtualUser:ClickButton1(Vector2.new(x, y))
     end)
-    return false
+    if ok then return true end
+    ok = pcall(function()
+        if mouse1click then mouse1click() end
+    end)
+    return ok
 end
 
 local function StartAutoAccept()
@@ -753,7 +764,7 @@ local function StartAutoAccept()
             if btn then
                 Log("Aceitando: " .. (btn.Text or btn.Name), Green)
                 ClickGuiButton(btn)
-                task.wait(0.3)
+                task.wait(0.4)
             end
             task.wait(0.2)
         end
@@ -768,13 +779,17 @@ local function StopAutoAccept()
 end
 
 local function TryAcceptMission(timeout)
-    timeout = timeout or 5
+    timeout = timeout or 6
     local t0 = tick()
     while tick() - t0 < timeout do
         if not FarmEnabled and not AcceptEnabled then return false end
         local btn = FindAcceptButton()
         if btn then
             Log("Aceitando: " .. (btn.Text or btn.Name), Green)
+            ClickGuiButton(btn)
+            task.wait(0.4)
+            -- se botão sumiu = aceitou
+            if not btn.Parent or not btn.Visible then return true end
             ClickGuiButton(btn)
             task.wait(0.3)
             return true
@@ -784,9 +799,6 @@ local function TryAcceptMission(timeout)
     return false
 end
 
---========================================
---  FIRE PROMPT
---========================================
 local function FirePrompt(obj)
     pcall(function()
         if type(fireproximityprompt) == "function" then
@@ -806,10 +818,7 @@ end
 --========================================
 local function TakeNearestMission()
     local npc, islandName, dist = FindNearestQuestNPC()
-    if not npc then
-        Log("Nenhum NPC de missão encontrado", Red)
-        return false, nil
-    end
+    if not npc then Log("Nenhum NPC de missão encontrado", Red); return false, nil end
 
     local npcPos = npc:IsA("Model") and npc:GetPivot().Position or npc.Position
     Log(string.format("NPC mais próximo: %s (%.0fm)", npc.Name, dist), Yellow)
@@ -865,7 +874,7 @@ local function TakeNearestMission()
     end
 
     Log("Procurando Aceitar...", Yellow)
-    local accepted = TryAcceptMission(5)
+    local accepted = TryAcceptMission(6)
 
     StartAutoClick()
     task.wait(1.0)
@@ -879,9 +888,6 @@ local function TakeNearestMission()
     return accepted or fired > 0, islandName
 end
 
---========================================
---  PEGAR MISSÃO POR ILHA (manual)
---========================================
 local function TakeMissionDirect(island)
     if not island then Log("Ilha inválida", Red); return false end
     local npc = FindQuestNPC(island, nil)
@@ -939,7 +945,7 @@ local function TakeMissionDirect(island)
     end
 
     Log("Procurando Aceitar...", Yellow)
-    local accepted = TryAcceptMission(5)
+    local accepted = TryAcceptMission(6)
 
     StartAutoClick()
     task.wait(1.0)
@@ -954,7 +960,7 @@ local function TakeMissionDirect(island)
 end
 
 --========================================
---  FARM DE COMBATE (inimigos perto)
+--  FARM DE COMBATE
 --========================================
 local CombatEnabled = false
 local CombatLoop = nil
@@ -977,7 +983,6 @@ local function StartCombatFarm()
                         table.insert(allTerms, t)
                     end
                 end
-
                 for _, obj in ipairs(Workspace:GetDescendants()) do
                     if obj:IsA("Model") then
                         local hum = obj:FindFirstChildOfClass("Humanoid")
@@ -995,7 +1000,6 @@ local function StartCombatFarm()
                         end
                     end
                 end
-
                 if #enemies > 0 then
                     local killed = 0
                     for _, npc in ipairs(enemies) do
@@ -1062,34 +1066,27 @@ local LastLevel = 0
 
 local function FarmTick()
     if not FarmEnabled then return end
-
     local lv = GetPlayerLevel()
     if not lv or lv <= 0 then
         Log("Nível não detectado — aguardando...", Red)
         return
     end
-
     if lv ~= LastLevel then
         Log("Nível: " .. lv, Green)
         LastLevel = lv
     end
-
     if not CurrentIsland then
         Log("→ Pegando missão mais próxima", Yellow)
         StopCombatFarm()
         task.wait(0.3)
-
         local ok, islandName = TakeNearestMission()
         CurrentIsland = islandName or "near"
-
         task.wait(0.3)
         StartCombatFarm()
     end
-
     if not CombatEnabled and CurrentIsland then
         StartCombatFarm()
     end
-
     if FarmEnabled and not AcceptEnabled then
         StartAutoAccept()
     end
@@ -1100,11 +1097,7 @@ local function StartFarm()
     FarmEnabled = true
     CurrentIsland = nil
     LastLevel = 0
-
-    if not AcceptEnabled then
-        StartAutoAccept()
-    end
-
+    if not AcceptEnabled then StartAutoAccept() end
     Log("Farm completo INICIADO (auto-aceitar ligado)", Green)
     FarmLoop = task.spawn(function()
         while FarmEnabled do
@@ -1118,11 +1111,7 @@ local function StopFarm()
     FarmEnabled = false
     if FarmLoop then pcall(function() task.cancel(FarmLoop) end); FarmLoop = nil end
     StopCombatFarm()
-
-    if AcceptEnabled then
-        StopAutoAccept()
-    end
-
+    if AcceptEnabled then StopAutoAccept() end
     StopAutoClick()
     StopInvulnerability()
     StopAntiKnockback()
@@ -1131,7 +1120,7 @@ local function StopFarm()
 end
 
 --========================================
---  TROCA AUTOMÁTICA (por nível)
+--  TROCA AUTOMÁTICA
 --========================================
 local AutoSwitchEnabled = false
 local AutoSwitchLoop = nil
@@ -1218,15 +1207,30 @@ AddLabel(antiPage, "Auto-aceitar (manual):", Yellow)
 AddButton(antiPage, "✅ Auto-aceitar ON (manual)", StartAutoAccept)
 AddButton(antiPage, "❌ Auto-aceitar OFF (manual)", StopAutoAccept)
 
-local tpPage = CreateTab("Ilhas")
-AddLabel(tpPage, "Teleporte", Neon)
-for _, isl in ipairs(IslandData) do
-    AddButton(tpPage, "🏝 " .. isl[1] .. " (nv " .. isl[2] .. ")", function()
-        local pos = GetIslandPos(isl)
-        if pos then TeleportToPos(pos); Log("TP → " .. isl[1], Green)
-        else Log("Ilha " .. isl[1] .. " não achada", Red) end
-    end)
+--========================================
+--  ABAS SEPARADAS POR SEA
+--========================================
+local function CreateSeaTab(seaName, seaData)
+    local page = CreateTab(seaName)
+    AddLabel(page, seaName .. " — Teleporte", Neon)
+    for _, isl in ipairs(seaData) do
+        AddButton(page, "🏝 " .. isl[1] .. " (nv " .. isl[2] .. ")", function()
+            local pos = GetIslandPos(isl)
+            if pos then TeleportToPos(pos); Log("TP → " .. isl[1], Green)
+            else Log("Ilha " .. isl[1] .. " não achada", Red) end
+        end)
+    end
+    AddLabel(page, seaName .. " — Missão", Yellow)
+    for _, isl in ipairs(seaData) do
+        AddButton(page, "📜 Missão " .. isl[1], function()
+            TakeMissionDirect(isl)
+        end)
+    end
 end
+
+CreateSeaTab("Sea 1", FirstSea)
+CreateSeaTab("Sea 2", SecondSea)
+CreateSeaTab("Sea 3", ThirdSea)
 
 local cfgPage = CreateTab("Config")
 AddLabel(cfgPage, "GodFruit Hub V7 • by Caio", Neon)
@@ -1277,7 +1281,7 @@ Pages["Farm"].Visible = true
 local minimized = false
 Minimize.MouseButton1Click:Connect(function()
     minimized = not minimized
-    Main.Size = minimized and UDim2.new(0, 200, 0, 42) or UDim2.new(0, 500, 0, 380)
+    Main.Size = minimized and UDim2.new(0, 200, 0, 42) or UDim2.new(0, 520, 0, 400)
     Sidebar.Visible = not minimized
     Content.Visible = not minimized
     Minimize.Text = minimized and "+" or "–"
