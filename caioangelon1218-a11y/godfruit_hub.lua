@@ -251,10 +251,9 @@ local function GetNPCPosition(npc)
 end
 
 --========================================
---  NÍVEL (agressivo, retorna nil se não achar)
+--  NÍVEL (retorna nil se não achar)
 --========================================
 local function GetPlayerLevel()
-    -- 1) leaderstats
     local ls = Player:FindFirstChild("leaderstats")
     if ls then
         for _, obj in ipairs(ls:GetChildren()) do
@@ -266,7 +265,6 @@ local function GetPlayerLevel()
         end
     end
 
-    -- 2) atributos do Player e Character
     local char = Player.Character
     for _, src in ipairs({Player, char}) do
         if src then
@@ -279,7 +277,6 @@ local function GetPlayerLevel()
         end
     end
 
-    -- 3) Value objects descendentes do Player
     for _, obj in ipairs(Player:GetDescendants()) do
         if obj:IsA("IntValue") or obj:IsA("NumberValue") then
             local n = obj.Name:lower()
@@ -289,7 +286,6 @@ local function GetPlayerLevel()
         end
     end
 
-    -- 4) Value objects descendentes do Character
     if char then
         for _, obj in ipairs(char:GetDescendants()) do
             if obj:IsA("IntValue") or obj:IsA("NumberValue") then
@@ -301,28 +297,6 @@ local function GetPlayerLevel()
         end
     end
 
-    -- 5) Value objects perto do player no Workspace
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if hrp then
-        for _, obj in ipairs(Workspace:GetDescendants()) do
-            if obj:IsA("IntValue") or obj:IsA("NumberValue") then
-                local n = obj.Name:lower()
-                if n:find("level") or n:find("nivel") then
-                    local parent = obj.Parent
-                    if parent and parent:IsA("Model") then
-                        local ok, pos = pcall(function()
-                            return parent:GetPivot().Position
-                        end)
-                        if ok and pos and (pos - hrp.Position).Magnitude < 30 then
-                            if obj.Value > 0 then return obj.Value end
-                        end
-                    end
-                end
-            end
-        end
-    end
-
-    -- 6) NÃO força valor — retorna nil
     return nil
 end
 
@@ -389,6 +363,53 @@ local function GetIslandPos(island)
     return hrp and hrp.Position or nil
 end
 
+--========================================
+--  NPC MAIS PRÓXIMO (ignora nível)
+--========================================
+local function FindNearestQuestNPC()
+    local char, hrp = GetChar()
+    if not hrp then return nil, nil, math.huge end
+
+    local terms = {"quest", "mission", "missao", "missão", "giver", "npc"}
+    local best, bestDist, bestIslandName = nil, math.huge, nil
+
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("Model") or obj:IsA("BasePart") then
+            local n = obj.Name:lower()
+            local isQuest = false
+            for _, t in ipairs(terms) do
+                if n:find(t, 1, true) then isQuest = true; break end
+            end
+            if not isQuest then
+                for _, isl in ipairs(IslandData) do
+                    if n:find(isl[1]:lower(), 1, true) then
+                        isQuest = true
+                        break
+                    end
+                end
+            end
+
+            if isQuest then
+                local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
+                local d = (pos - hrp.Position).Magnitude
+                if d < bestDist then
+                    bestDist = d
+                    best = obj
+                    for _, isl in ipairs(IslandData) do
+                        if n:find(isl[1]:lower(), 1, true) then
+                            bestIslandName = isl[1]
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    return best, bestIslandName, bestDist
+end
+
+-- Mantido para botões manuais de ilha específica
 local function FindQuestNPC(island, originPos)
     local terms = {"quest", "mission", "missao", "missão", "giver", "npc", island[1]:lower()}
     local best, bestDist = nil, math.huge
@@ -410,31 +431,6 @@ local function FindQuestNPC(island, originPos)
         end
     end
     return best
-end
-
-local function FindIslandEnemies(island, originPos, radius)
-    if not island then return {} end
-    radius = radius or 250
-    local terms = island[3] or {}
-    local enemies = {}
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("Model") then
-            local hum = obj:FindFirstChildOfClass("Humanoid")
-            if hum and hum.Health > 0 then
-                local n = obj.Name:lower()
-                for _, t in ipairs(terms) do
-                    if n:find(t, 1, true) then
-                        local pos = obj:GetPivot().Position
-                        if not originPos or (pos - originPos).Magnitude < radius then
-                            table.insert(enemies, obj)
-                        end
-                        break
-                    end
-                end
-            end
-        end
-    end
-    return enemies
 end
 
 --========================================
@@ -781,27 +777,24 @@ local function FirePrompt(obj)
 end
 
 --========================================
---  PEGAR MISSÃO DIRETO (com click no NPC)
+--  PEGAR MISSÃO MAIS PRÓXIMA (ignora nível)
 --========================================
-local function TakeMissionDirect(island)
-    if not island then Log("Ilha inválida", Red); return false end
-
-    local npc = FindQuestNPC(island, nil)
+local function TakeNearestMission()
+    local npc, islandName, dist = FindNearestQuestNPC()
     if not npc then
-        Log("NPC missão não achado p/ " .. island[1], Red)
-        return false
+        Log("Nenhum NPC de missão encontrado", Red)
+        return false, nil
     end
 
     local npcPos = npc:IsA("Model") and npc:GetPivot().Position or npc.Position
-    Log("TP direto NPC: " .. npc.Name, Yellow)
+    Log(string.format("NPC mais próximo: %s (%.0fm)", npc.Name, dist), Yellow)
 
     TeleportToPos(npcPos)
     task.wait(0.8)
 
     local char, hrp = GetChar()
-    if not hrp then return false end
+    if not hrp then return false, islandName end
 
-    -- ProximityPrompt + ClickDetector
     local fired = 0
     for _, obj in ipairs(Workspace:GetDescendants()) do
         if obj:IsA("ProximityPrompt") then
@@ -823,14 +816,12 @@ local function TakeMissionDirect(island)
     end
     Log("Prompts: " .. fired, fired > 0 and Green or Red)
 
-    -- CLICK DIRETO NO NPC via posição 2D na tela
     local camera = Workspace.CurrentCamera
     if camera then
         local screenPos, onScreen = camera:WorldToViewportPoint(npcPos)
         if onScreen then
             local x, y = math.floor(screenPos.X), math.floor(screenPos.Y)
             Log("Clicando NPC em " .. x .. "," .. y, Yellow)
-
             local ok = pcall(function()
                 VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 1)
                 task.wait(0.08)
@@ -845,8 +836,78 @@ local function TakeMissionDirect(island)
                 if mouse1click then mouse1click() end
             end)
             task.wait(0.3)
-        else
-            Log("NPC fora da tela", Yellow)
+        end
+    end
+
+    Log("Procurando Aceitar...", Yellow)
+    local accepted = TryAcceptMission(5)
+
+    StartAutoClick()
+    task.wait(1.0)
+    StopAutoClick()
+
+    Log("Saindo do NPC missão...", Yellow)
+    TeleportToPos(npcPos + Vector3.new(0, 5, 20))
+    task.wait(0.5)
+
+    Log(accepted and "Missão ACEITA" or "Sem botão Aceitar", accepted and Green or Yellow)
+    return accepted or fired > 0, islandName
+end
+
+-- Mantido para botões manuais de ilha específica
+local function TakeMissionDirect(island)
+    if not island then Log("Ilha inválida", Red); return false end
+    local npc = FindQuestNPC(island, nil)
+    if not npc then Log("NPC missão não achado p/ " .. island[1], Red); return false end
+    local npcPos = npc:IsA("Model") and npc:GetPivot().Position or npc.Position
+    Log("TP direto NPC: " .. npc.Name, Yellow)
+    TeleportToPos(npcPos)
+    task.wait(0.8)
+
+    local char, hrp = GetChar()
+    if not hrp then return false end
+
+    local fired = 0
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("ProximityPrompt") then
+            local parent = obj.Parent
+            if parent and parent:IsA("BasePart") then
+                if (parent.Position - hrp.Position).Magnitude < 15 then
+                    FirePrompt(obj); fired = fired + 1; task.wait(0.2)
+                end
+            end
+        elseif obj:IsA("ClickDetector") then
+            local parent = obj.Parent
+            if parent and parent:IsA("BasePart") then
+                if (parent.Position - hrp.Position).Magnitude < 15 then
+                    pcall(function() fireclickdetector(obj) end)
+                    fired = fired + 1; task.wait(0.2)
+                end
+            end
+        end
+    end
+    Log("Prompts: " .. fired, fired > 0 and Green or Red)
+
+    local camera = Workspace.CurrentCamera
+    if camera then
+        local screenPos, onScreen = camera:WorldToViewportPoint(npcPos)
+        if onScreen then
+            local x, y = math.floor(screenPos.X), math.floor(screenPos.Y)
+            Log("Clicando NPC em " .. x .. "," .. y, Yellow)
+            local ok = pcall(function()
+                VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 1)
+                task.wait(0.08)
+                VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 1)
+            end)
+            if not ok then
+                pcall(function()
+                    VirtualUser:ClickButton1(Vector2.new(x, y))
+                end)
+            end
+            pcall(function()
+                if mouse1click then mouse1click() end
+            end)
+            task.wait(0.3)
         end
     end
 
@@ -866,7 +927,7 @@ local function TakeMissionDirect(island)
 end
 
 --========================================
---  FARM DE COMBATE
+--  FARM DE COMBATE (inimigos perto do jogador)
 --========================================
 local CombatEnabled = false
 local CombatLoop = nil
@@ -880,11 +941,34 @@ local function StartCombatFarm()
     Log("Combate INICIADO", Green)
     CombatLoop = task.spawn(function()
         while CombatEnabled do
-            local lv = GetPlayerLevel()
-            local island = PickIslandForLevel(lv)
-            if island then
-                local islPos = GetIslandPos(island)
-                local enemies = FindIslandEnemies(island, islPos, 300)
+            local char, hrp = GetChar()
+            if hrp then
+                local enemies = {}
+                local allTerms = {}
+                for _, isl in ipairs(IslandData) do
+                    for _, t in ipairs(isl[3]) do
+                        table.insert(allTerms, t)
+                    end
+                end
+
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if obj:IsA("Model") then
+                        local hum = obj:FindFirstChildOfClass("Humanoid")
+                        if hum and hum.Health > 0 then
+                            local n = obj.Name:lower()
+                            for _, t in ipairs(allTerms) do
+                                if n:find(t, 1, true) then
+                                    local pos = obj:GetPivot().Position
+                                    if (pos - hrp.Position).Magnitude < 300 then
+                                        table.insert(enemies, obj)
+                                    end
+                                    break
+                                end
+                            end
+                        end
+                    end
+                end
+
                 if #enemies > 0 then
                     local killed = 0
                     for _, npc in ipairs(enemies) do
@@ -909,7 +993,7 @@ local function StartCombatFarm()
                                     break
                                 end
                                 if not IsInFavorableRange(npc) then FlyToAbove(npc) end
-                                local char, root = GetChar()
+                                local char2, root = GetChar()
                                 local npcPos = GetNPCPosition(npc)
                                 if root and npcPos then
                                     local targetAbove = npcPos + Vector3.new(0, FlyConfig.heightOffset, 0)
@@ -923,7 +1007,7 @@ local function StartCombatFarm()
                     end
                     if killed > 0 then Log("Ciclo: " .. killed .. " mortos", Green) end
                 else
-                    Log("Sem inimigos em " .. island[1], Yellow)
+                    Log("Sem inimigos por perto", Yellow)
                     task.wait(2)
                 end
             end
@@ -963,22 +1047,16 @@ local function FarmTick()
         LastLevel = lv
     end
 
-    local island = PickIslandForLevel(lv)
-    if not island then
-        Log("Sem ilha para nv " .. lv, Red)
-        return
-    end
-
-    if island[1] ~= CurrentIsland then
-        Log("→ Ilha: " .. island[1] .. " (nv " .. lv .. ")", Yellow)
+    -- SEMPRE pega a missão mais próxima (ignora nível)
+    if not CurrentIsland then
+        Log("→ Pegando missão mais próxima", Yellow)
         StopCombatFarm()
         task.wait(0.3)
 
-        TakeMissionDirect(island)
+        local ok, islandName = TakeNearestMission()
+        CurrentIsland = islandName or "near"
 
-        CurrentIsland = island[1]
         task.wait(0.3)
-
         StartCombatFarm()
     end
 
@@ -1027,7 +1105,7 @@ local function StopFarm()
 end
 
 --========================================
---  TROCA AUTOMÁTICA
+--  TROCA AUTOMÁTICA (por nível)
 --========================================
 local AutoSwitchEnabled = false
 local AutoSwitchLoop = nil
@@ -1064,6 +1142,14 @@ local farmPage = CreateTab("Farm")
 AddLabel(farmPage, "Farm Level completo", Neon)
 AddButton(farmPage, "▶ INICIAR Farm completo", StartFarm)
 AddButton(farmPage, "⏹ PARAR Farm", StopFarm)
+AddButton(farmPage, "📜 Pegar missão mais próxima", function()
+    StopCombatFarm()
+    task.wait(0.2)
+    local ok, islandName = TakeNearestMission()
+    CurrentIsland = islandName or "near"
+    task.wait(0.2)
+    StartCombatFarm()
+end)
 AddButton(farmPage, "▶ Combate (voo cabeça)", StartCombatFarm)
 AddButton(farmPage, "⏹ Parar combate", StopCombatFarm)
 AddButton(farmPage, "🖱 Auto Click ON", StartAutoClick)
@@ -1084,12 +1170,10 @@ end)
 
 local missionPage = CreateTab("Missão")
 AddLabel(missionPage, "Pegar missão", Neon)
-AddButton(missionPage, "📜 Missão (ilha atual)", function()
-    local lv = GetPlayerLevel()
-    if not lv then Log("Nível nil — não posso pegar missão", Red); return end
-    local island = PickIslandForLevel(lv)
-    if island then TakeMissionDirect(island) else Log("Sem ilha para nv " .. lv, Red) end
+AddButton(missionPage, "📜 Missão mais próxima", function()
+    TakeNearestMission()
 end)
+AddLabel(missionPage, "Por ilha específica:", White)
 for _, isl in ipairs(IslandData) do
     AddButton(missionPage, "📜 " .. isl[1], function()
         TakeMissionDirect(isl)
