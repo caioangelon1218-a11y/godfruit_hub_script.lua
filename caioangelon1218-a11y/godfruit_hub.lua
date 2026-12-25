@@ -1,6 +1,8 @@
 --========================================
---        ATEMP HUB - FINAL v6
---   TP NPC → Aceitar → Voar cabeça alvo
+--           GODFRUIT HUB
+--        Interface azul neon/preto
+--           Criador: Caio
+--   Farm + Missão + Combate + Anti-dano
 --========================================
 
 local Players = game:GetService("Players")
@@ -12,99 +14,105 @@ local RunService = game:GetService("RunService")
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui", 10)
 
-local old = PlayerGui:FindFirstChild("AtempHub")
+local old = PlayerGui:FindFirstChild("GodFruitHub")
 if old then old:Destroy() end
 
-local Purple = Color3.fromRGB(130, 65, 190)
-local Dark   = Color3.fromRGB(22, 22, 28)
-local Dark2  = Color3.fromRGB(32, 32, 40)
-local White  = Color3.fromRGB(240, 240, 245)
-local Green  = Color3.fromRGB(60, 190, 110)
-local Red    = Color3.fromRGB(210, 70, 70)
-local Yellow = Color3.fromRGB(230, 200, 70)
+-- CORES: azul neon + preto
+local Neon   = Color3.fromRGB(0, 200, 255)
+local Neon2  = Color3.fromRGB(0, 140, 220)
+local Black  = Color3.fromRGB(10, 10, 14)
+local Black2 = Color3.fromRGB(18, 18, 24)
+local White  = Color3.fromRGB(240, 245, 255)
+local Green  = Color3.fromRGB(0, 230, 130)
+local Red    = Color3.fromRGB(255, 60, 90)
+local Yellow = Color3.fromRGB(255, 220, 60)
 
 --========================================
 --                GUI
 --========================================
 local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "AtempHub"
+ScreenGui.Name = "GodFruitHub"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = PlayerGui
 
 local Main = Instance.new("Frame")
-Main.Size = UDim2.new(0, 460, 0, 360)
-Main.Position = UDim2.new(0.5, -230, 0.5, -180)
-Main.BackgroundColor3 = Dark
+Main.Size = UDim2.new(0, 500, 0, 380)
+Main.Position = UDim2.new(0.5, -250, 0.5, -190)
+Main.BackgroundColor3 = Black
 Main.BorderSizePixel = 0
 Main.Active = true
 Main.Draggable = true
 Main.Parent = ScreenGui
-Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 10)
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 12)
 
 local Stroke = Instance.new("UIStroke")
-Stroke.Color = Purple
-Stroke.Thickness = 1.5
+Stroke.Color = Neon
+Stroke.Thickness = 2
 Stroke.Parent = Main
 
 local TitleBar = Instance.new("Frame")
-TitleBar.Size = UDim2.new(1, 0, 0, 36)
-TitleBar.BackgroundColor3 = Purple
+TitleBar.Size = UDim2.new(1, 0, 0, 42)
+TitleBar.BackgroundColor3 = Black2
 TitleBar.BorderSizePixel = 0
 TitleBar.Parent = Main
-Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 10)
+Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 12)
 
 local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, -40, 1, 0)
-Title.Position = UDim2.new(0, 12, 0, 0)
+Title.Size = UDim2.new(1, -60, 1, 0)
+Title.Position = UDim2.new(0, 16, 0, 0)
 Title.BackgroundTransparency = 1
-Title.Text = "ATEMP HUB  •  Ighor"
-Title.TextColor3 = White
+Title.Text = "GODFRUIT HUB  •  by Caio"
+Title.TextColor3 = Neon
 Title.TextXAlignment = Enum.TextXAlignment.Left
 Title.Font = Enum.Font.GothamBold
-Title.TextSize = 15
+Title.TextSize = 16
 Title.Parent = TitleBar
 
 local Minimize = Instance.new("TextButton")
-Minimize.Size = UDim2.new(0, 30, 0, 30)
-Minimize.Position = UDim2.new(1, -34, 0, 3)
-Minimize.BackgroundColor3 = Dark2
+Minimize.Size = UDim2.new(0, 32, 0, 32)
+Minimize.Position = UDim2.new(1, -38, 0, 5)
+Minimize.BackgroundColor3 = Black
 Minimize.Text = "–"
-Minimize.TextColor3 = White
+Minimize.TextColor3 = Neon
 Minimize.Font = Enum.Font.GothamBold
-Minimize.TextSize = 18
+Minimize.TextSize = 20
 Minimize.BorderSizePixel = 0
 Minimize.Parent = TitleBar
-Instance.new("UICorner", Minimize).CornerRadius = UDim.new(0, 6)
+Instance.new("UICorner", Minimize).CornerRadius = UDim.new(0, 8)
+local minStroke = Instance.new("UIStroke")
+minStroke.Color = Neon2
+minStroke.Thickness = 1
+minStroke.Parent = Minimize
 
 local Sidebar = Instance.new("Frame")
-Sidebar.Size = UDim2.new(0, 130, 1, -46)
-Sidebar.Position = UDim2.new(0, 10, 0, 44)
-Sidebar.BackgroundColor3 = Dark2
+Sidebar.Size = UDim2.new(0, 140, 1, -54)
+Sidebar.Position = UDim2.new(0, 12, 0, 50)
+Sidebar.BackgroundColor3 = Black2
 Sidebar.BorderSizePixel = 0
 Sidebar.Parent = Main
-Instance.new("UICorner", Sidebar).CornerRadius = UDim.new(0, 8)
+Instance.new("UICorner", Sidebar).CornerRadius = UDim.new(0, 10)
 
 local SidebarList = Instance.new("UIListLayout")
 SidebarList.Padding = UDim.new(0, 6)
 SidebarList.Parent = Sidebar
 
 local SidebarPad = Instance.new("UIPadding")
-SidebarPad.PaddingTop = UDim.new(0, 8)
+SidebarPad.PaddingTop = UDim.new(0, 10)
 SidebarPad.PaddingLeft = UDim.new(0, 8)
 SidebarPad.PaddingRight = UDim.new(0, 8)
 SidebarPad.Parent = Sidebar
 
 local Content = Instance.new("Frame")
-Content.Size = UDim2.new(1, -155, 1, -46)
-Content.Position = UDim2.new(0, 145, 0, 44)
-Content.BackgroundColor3 = Dark2
+Content.Size = UDim2.new(1, -170, 1, -54)
+Content.Position = UDim2.new(0, 160, 0, 50)
+Content.BackgroundColor3 = Black2
 Content.BorderSizePixel = 0
 Content.Parent = Main
-Instance.new("UICorner", Content).CornerRadius = UDim.new(0, 8)
+Instance.new("UICorner", Content).CornerRadius = UDim.new(0, 10)
 
 local PageHolder = Instance.new("Frame")
-PageHolder.Size = UDim2.new(1, -16, 1, -38)
+PageHolder.Size = UDim2.new(1, -16, 1, -40)
 PageHolder.Position = UDim2.new(0, 8, 0, 8)
 PageHolder.BackgroundTransparency = 1
 PageHolder.Parent = Content
@@ -112,7 +120,7 @@ PageHolder.Parent = Content
 local LogBar = Instance.new("TextLabel")
 LogBar.Size = UDim2.new(1, -16, 0, 22)
 LogBar.Position = UDim2.new(0, 8, 1, -30)
-LogBar.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+LogBar.BackgroundColor3 = Black
 LogBar.BorderSizePixel = 0
 LogBar.Text = "Pronto."
 LogBar.TextColor3 = Yellow
@@ -127,7 +135,7 @@ local function Log(msg, cor)
         LogBar.Text = "• " .. tostring(msg)
         LogBar.TextColor3 = cor or Yellow
     end
-    print("[Atemp] " .. tostring(msg))
+    print("[GodFruit] " .. tostring(msg))
 end
 
 --========================================
@@ -137,21 +145,23 @@ local Tabs, Pages = {}, {}
 
 local function CreateTab(name)
     local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 32)
-    btn.BackgroundColor3 = Dark
+    btn.Size = UDim2.new(1, 0, 0, 34)
+    btn.BackgroundColor3 = Black
     btn.Text = name
     btn.TextColor3 = White
-    btn.Font = Enum.Font.Gotham
+    btn.Font = Enum.Font.GothamBold
     btn.TextSize = 13
     btn.BorderSizePixel = 0
+    btn.AutoButtonColor = false
     btn.Parent = Sidebar
-    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
 
     local page = Instance.new("ScrollingFrame")
     page.Size = UDim2.new(1, 0, 1, 0)
     page.BackgroundTransparency = 1
     page.BorderSizePixel = 0
     page.ScrollBarThickness = 3
+    page.ScrollBarImageColor3 = Neon
     page.CanvasSize = UDim2.new(0, 0, 0, 0)
     page.Visible = false
     page.Parent = PageHolder
@@ -167,28 +177,42 @@ local function CreateTab(name)
     Pages[name] = page
     btn.MouseButton1Click:Connect(function()
         for _, p in pairs(Pages) do p.Visible = false end
-        for _, t in pairs(Tabs) do t.BackgroundColor3 = Dark end
+        for _, t in pairs(Tabs) do
+            t.BackgroundColor3 = Black
+            t.TextColor3 = White
+        end
         page.Visible = true
-        btn.BackgroundColor3 = Purple
+        btn.BackgroundColor3 = Neon
+        btn.TextColor3 = Black
     end)
     return page
 end
 
 local function AddButton(page, text, cb)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -8, 0, 32)
-    b.BackgroundColor3 = Dark
+    b.Size = UDim2.new(1, -8, 0, 34)
+    b.BackgroundColor3 = Black
     b.Text = text
     b.TextColor3 = White
     b.Font = Enum.Font.Gotham
     b.TextSize = 13
     b.BorderSizePixel = 0
+    b.AutoButtonColor = false
     b.Parent = page
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Neon2
+    stroke.Thickness = 1
+    stroke.Parent = b
+
     b.MouseButton1Click:Connect(function()
-        b.BackgroundColor3 = Purple
+        b.BackgroundColor3 = Neon
+        b.TextColor3 = Black
         task.delay(0.15, function()
-            if b and b.Parent then b.BackgroundColor3 = Dark end
+            if b and b.Parent then
+                b.BackgroundColor3 = Black
+                b.TextColor3 = White
+            end
         end)
         local ok, err = pcall(cb)
         if not ok then Log("ERRO: " .. tostring(err), Red) end
@@ -201,12 +225,29 @@ local function AddLabel(page, text, color)
     l.Size = UDim2.new(1, -8, 0, 22)
     l.BackgroundTransparency = 1
     l.Text = text
-    l.TextColor3 = color or White
-    l.Font = Enum.Font.Gotham
+    l.TextColor3 = color or Neon
+    l.Font = Enum.Font.GothamBold
     l.TextSize = 12
     l.TextXAlignment = Enum.TextXAlignment.Left
     l.Parent = page
     return l
+end
+
+--========================================
+--  HELPERS
+--========================================
+local function GetChar()
+    local char = Player.Character
+    if not char then return nil, nil, nil end
+    return char, char:FindFirstChild("HumanoidRootPart"), char:FindFirstChildOfClass("Humanoid")
+end
+
+local function GetNPCPosition(npc)
+    if not npc then return nil end
+    local hrp = npc:FindFirstChild("HumanoidRootPart")
+    if hrp then return hrp.Position end
+    if npc:IsA("Model") then return npc:GetPivot().Position end
+    return npc.Position
 end
 
 --========================================
@@ -237,9 +278,7 @@ local function GetPlayerLevel()
     for _, obj in ipairs(Player:GetDescendants()) do
         if obj:IsA("IntValue") or obj:IsA("NumberValue") then
             local n = obj.Name:lower()
-            if n:find("level") or n:find("nivel") then
-                return obj.Value
-            end
+            if n:find("level") or n:find("nivel") then return obj.Value end
         end
     end
     return 0
@@ -293,9 +332,7 @@ local function FindIslandPart(islandName)
     for _, obj in ipairs(Workspace:GetDescendants()) do
         if obj:IsA("BasePart") then
             local n = obj.Name:lower()
-            if n:find(kw, 1, true) then
-                return obj
-            end
+            if n:find(kw, 1, true) then return obj end
         end
     end
     return nil
@@ -305,8 +342,7 @@ local function GetIslandPos(island)
     if not island then return nil end
     local part = FindIslandPart(island[1])
     if part then return part.Position end
-    local char = Player.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local char, hrp = GetChar()
     return hrp and hrp.Position or nil
 end
 
@@ -359,13 +395,15 @@ local function FindIslandEnemies(island, originPos, radius)
 end
 
 --========================================
---  TELEPORTE + VOO ATÉ CABEÇA
+--  TELEPORTE + VOO
 --========================================
-local function GetChar()
-    local char = Player.Character
-    if not char then return nil, nil, nil end
-    return char, char:FindFirstChild("HumanoidRootPart"), char:FindFirstChildOfClass("Humanoid")
-end
+local FlyConfig = {
+    heightOffset = 8,
+    minDistance = 6,
+    maxDistance = 10,
+    flyDuration = 0.35,
+    recheckDistance = 12
+}
 
 local function TeleportToPos(pos)
     if not pos then return false end
@@ -384,29 +422,17 @@ local function TeleportToPos(pos)
     return (root.Position - pos).Magnitude < 20
 end
 
--- VOO suave até a cabeça do NPC
 local function FlyToAbove(npc, duration)
     if not npc then return false end
-    duration = duration or 0.6
-    local npcHrp = npc:FindFirstChild("HumanoidRootPart")
-    local targetPos
-    if npcHrp then
-        targetPos = npcHrp.Position
-    elseif npc:IsA("Model") then
-        targetPos = npc:GetPivot().Position
-    else
-        targetPos = npc.Position
-    end
-    -- em cima da cabeça
-    local above = targetPos + Vector3.new(0, 6, 0)
-
+    duration = duration or FlyConfig.flyDuration
+    local targetPos = GetNPCPosition(npc)
+    if not targetPos then return false end
+    local above = targetPos + Vector3.new(0, FlyConfig.heightOffset, 0)
     local char, root, hum = GetChar()
     if not root then return false end
-
     local startPos = root.Position
     local t0 = tick()
 
-    -- desliga física enquanto voa
     local bv = Instance.new("BodyVelocity")
     bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
     bv.Velocity = Vector3.zero
@@ -416,18 +442,15 @@ local function FlyToAbove(npc, duration)
     conn = RunService.Heartbeat:Connect(function()
         local elapsed = tick() - t0
         local alpha = math.clamp(elapsed / duration, 0, 1)
+        local nowPos = GetNPCPosition(npc)
         local currentTarget = above
-        -- re-verifica posição do NPC (se moveu)
-        local npcHrpNow = npc:FindFirstChild("HumanoidRootPart")
-        if npcHrpNow then
-            currentTarget = npcHrpNow.Position + Vector3.new(0, 6, 0)
+        if nowPos then
+            currentTarget = nowPos + Vector3.new(0, FlyConfig.heightOffset, 0)
         end
         local pos = startPos:Lerp(currentTarget, alpha)
         if root and root.Parent then
             root.CFrame = CFrame.new(pos)
-            if bv and bv.Parent then
-                bv.Velocity = Vector3.zero
-            end
+            if bv and bv.Parent then bv.Velocity = Vector3.zero end
         end
     end)
 
@@ -435,11 +458,133 @@ local function FlyToAbove(npc, duration)
     if conn then conn:Disconnect() end
     if bv and bv.Parent then bv:Destroy() end
 
-    -- ajusta final
     if root and root.Parent then
-        root.CFrame = CFrame.new(above)
+        local finalPos = GetNPCPosition(npc) or targetPos
+        local finalAbove = finalPos + Vector3.new(0, FlyConfig.heightOffset, 0)
+        if (root.Position - finalAbove).Magnitude > FlyConfig.maxDistance then
+            root.CFrame = CFrame.new(finalAbove)
+        end
     end
     return true
+end
+
+local function IsInFavorableRange(npc)
+    if not npc then return false end
+    local npcPos = GetNPCPosition(npc)
+    if not npcPos then return false end
+    local char, root = GetChar()
+    if not root then return false end
+    local dist = (root.Position - npcPos).Magnitude
+    return dist >= FlyConfig.minDistance and dist <= FlyConfig.maxDistance
+end
+
+--========================================
+--  ANTI-DANO
+--========================================
+local InvulnEnabled = false
+local InvulnConn = nil
+local InvulnLoop = nil
+local GodModeEnabled = false
+local GodModeLoop = nil
+local GodHookInstalled = false
+local KnockbackEnabled = false
+local KnockbackConn = nil
+
+local function StartInvulnerability()
+    if InvulnEnabled then return end
+    InvulnEnabled = true
+    InvulnLoop = task.spawn(function()
+        while InvulnEnabled do
+            local char, root, hum = GetChar()
+            if hum then
+                local maxHp = hum.MaxHealth
+                if hum.Health < maxHp then hum.Health = maxHp end
+            end
+            task.wait(0.05)
+        end
+    end)
+    InvulnConn = RunService.Heartbeat:Connect(function()
+        local char, root, hum = GetChar()
+        if hum then
+            pcall(function()
+                hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+                hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+                hum:SetStateEnabled(Enum.HumanoidStateType.PlatformStanding, false)
+            end)
+        end
+    end)
+    Log("Invulnerabilidade ON", Green)
+end
+
+local function StopInvulnerability()
+    InvulnEnabled = false
+    if InvulnLoop then pcall(function() task.cancel(InvulnLoop) end); InvulnLoop = nil end
+    if InvulnConn then pcall(function() InvulnConn:Disconnect() end); InvulnConn = nil end
+    Log("Invulnerabilidade OFF", Yellow)
+end
+
+local function StartAntiKnockback()
+    if KnockbackEnabled then return end
+    KnockbackEnabled = true
+    KnockbackConn = RunService.Heartbeat:Connect(function()
+        local char, root = GetChar()
+        if root then
+            pcall(function()
+                root.AssemblyLinearVelocity = Vector3.zero
+                root.AssemblyAngularVelocity = Vector3.zero
+            end)
+        end
+    end)
+    Log("Anti-knockback ON", Green)
+end
+
+local function StopAntiKnockback()
+    KnockbackEnabled = false
+    if KnockbackConn then pcall(function() KnockbackConn:Disconnect() end); KnockbackConn = nil end
+    Log("Anti-knockback OFF", Yellow)
+end
+
+local function StartGodMode()
+    if GodModeEnabled then return end
+    GodModeEnabled = true
+    if hookmetamethod and not GodHookInstalled then
+        GodHookInstalled = true
+        local oldIndex = hookmetamethod(game, "__index", function(self, key)
+            if GodModeEnabled and key == "Health" then
+                if self and self:IsA("Humanoid") and self:IsDescendantOf(Player.Character) then
+                    return self.MaxHealth
+                end
+            end
+            return oldIndex(self, key)
+        end)
+        if getnamecallmethod then
+            local oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+                local method = getnamecallmethod()
+                if GodModeEnabled and method == "TakeDamage" then
+                    if self and self:IsA("Humanoid") and self:IsDescendantOf(Player.Character) then
+                        return 0
+                    end
+                end
+                return oldNamecall(self, ...)
+            end)
+        end
+    else
+        Log("hookmetamethod indisponível, usando só HP travado", Yellow)
+    end
+    GodModeLoop = task.spawn(function()
+        while GodModeEnabled do
+            local char, root, hum = GetChar()
+            if hum then pcall(function() hum.Health = hum.MaxHealth end) end
+            task.wait(0.05)
+        end
+    end)
+    Log("God mode ON", Green)
+end
+
+local function StopGodMode()
+    GodModeEnabled = false
+    if GodModeLoop then pcall(function() task.cancel(GodModeLoop) end); GodModeLoop = nil end
+    Log("God mode OFF", Yellow)
 end
 
 --========================================
@@ -484,15 +629,12 @@ end
 
 local function StopAutoClick()
     AutoClickEnabled = false
-    if AutoClickLoop then
-        pcall(function() task.cancel(AutoClickLoop) end)
-        AutoClickLoop = nil
-    end
+    if AutoClickLoop then pcall(function() task.cancel(AutoClickLoop) end); AutoClickLoop = nil end
     Log("Auto click OFF", Yellow)
 end
 
 --========================================
---  AUTO ACEITAR MISSÃO
+--  AUTO ACEITAR
 --========================================
 local AcceptEnabled = false
 local AcceptLoop = nil
@@ -504,15 +646,13 @@ local AcceptTerms = {
 
 local function FindAcceptButton()
     for _, gui in ipairs(PlayerGui:GetChildren()) do
-        if gui:IsA("ScreenGui") and gui.Name ~= "AtempHub" and gui.Enabled then
+        if gui:IsA("ScreenGui") and gui.Name ~= "GodFruitHub" and gui.Enabled then
             for _, obj in ipairs(gui:GetDescendants()) do
                 if (obj:IsA("TextButton") or obj:IsA("ImageButton")) and obj.Visible then
                     if obj.AbsoluteSize.X > 20 and obj.AbsoluteSize.Y > 20 then
                         local txt = (obj.Text or obj.Name or ""):lower()
                         for _, term in ipairs(AcceptTerms) do
-                            if txt:find(term, 1, true) then
-                                return obj
-                            end
+                            if txt:find(term, 1, true) then return obj end
                         end
                     end
                 end
@@ -559,10 +699,7 @@ end
 
 local function StopAutoAccept()
     AcceptEnabled = false
-    if AcceptLoop then
-        pcall(function() task.cancel(AcceptLoop) end)
-        AcceptLoop = nil
-    end
+    if AcceptLoop then pcall(function() task.cancel(AcceptLoop) end); AcceptLoop = nil end
     Log("Auto-aceitar OFF", Yellow)
 end
 
@@ -570,6 +707,7 @@ local function TryAcceptMission(timeout)
     timeout = timeout or 4
     local t0 = tick()
     while tick() - t0 < timeout do
+        if not FarmEnabled and not AcceptEnabled then return false end
         local btn = FindAcceptButton()
         if btn then
             Log("Aceitando: " .. (btn.Text or btn.Name), Green)
@@ -600,29 +738,17 @@ local function FirePrompt(obj)
 end
 
 --========================================
---  PEGAR MISSÃO DIRETO NO NPC
+--  PEGAR MISSÃO DIRETO
 --========================================
 local function TakeMissionDirect(island)
-    if not island then
-        Log("Ilha inválida", Red)
-        return false
-    end
-
-    -- 1) acha o NPC da missão (sem precisar do centro da ilha)
+    if not island then Log("Ilha inválida", Red); return false end
     local npc = FindQuestNPC(island, nil)
-    if not npc then
-        Log("NPC missão não achado p/ " .. island[1], Red)
-        return false
-    end
-
+    if not npc then Log("NPC missão não achado p/ " .. island[1], Red); return false end
     local npcPos = npc:IsA("Model") and npc:GetPivot().Position or npc.Position
     Log("TP direto NPC: " .. npc.Name, Yellow)
-
-    -- 2) TP DIRETO no NPC (sem passar pela ilha)
     TeleportToPos(npcPos)
     task.wait(0.6)
 
-    -- 3) dispara prompts/clickdetectors próximos
     local char, hrp = GetChar()
     if not hrp then return false end
 
@@ -632,9 +758,7 @@ local function TakeMissionDirect(island)
             local parent = obj.Parent
             if parent and parent:IsA("BasePart") then
                 if (parent.Position - hrp.Position).Magnitude < 15 then
-                    FirePrompt(obj)
-                    fired = fired + 1
-                    task.wait(0.15)
+                    FirePrompt(obj); fired = fired + 1; task.wait(0.15)
                 end
             end
         elseif obj:IsA("ClickDetector") then
@@ -642,15 +766,13 @@ local function TakeMissionDirect(island)
             if parent and parent:IsA("BasePart") then
                 if (parent.Position - hrp.Position).Magnitude < 15 then
                     pcall(function() fireclickdetector(obj) end)
-                    fired = fired + 1
-                    task.wait(0.15)
+                    fired = fired + 1; task.wait(0.15)
                 end
             end
         end
     end
     Log("Prompts: " .. fired, fired > 0 and Green or Red)
 
-    -- 4) aceita automaticamente
     Log("Procurando Aceitar...", Yellow)
     local accepted = TryAcceptMission(4)
 
@@ -658,7 +780,6 @@ local function TakeMissionDirect(island)
     task.wait(1.0)
     StopAutoClick()
 
-    -- 5) sai de cima do NPC da missão
     Log("Saindo do NPC missão...", Yellow)
     TeleportToPos(npcPos + Vector3.new(0, 5, 20))
     task.wait(0.5)
@@ -668,7 +789,7 @@ local function TakeMissionDirect(island)
 end
 
 --========================================
---  FARM DE COMBATE (voa até cabeça)
+--  FARM DE COMBATE
 --========================================
 local CombatEnabled = false
 local CombatLoop = nil
@@ -676,6 +797,9 @@ local CombatLoop = nil
 local function StartCombatFarm()
     if CombatEnabled then return end
     CombatEnabled = true
+    StartInvulnerability()
+    StartAntiKnockback()
+    StartGodMode()
     Log("Combate INICIADO", Green)
     CombatLoop = task.spawn(function()
         while CombatEnabled do
@@ -684,7 +808,6 @@ local function StartCombatFarm()
             if island then
                 local islPos = GetIslandPos(island)
                 local enemies = FindIslandEnemies(island, islPos, 300)
-
                 if #enemies > 0 then
                     local killed = 0
                     for _, npc in ipairs(enemies) do
@@ -692,11 +815,13 @@ local function StartCombatFarm()
                         local hum = npc:FindFirstChildOfClass("Humanoid")
                         if hum and hum.Health > 0 then
                             Log("Voando p/ " .. npc.Name, Yellow)
-                            FlyToAbove(npc, 0.5)
-                            task.wait(0.2)
-
+                            FlyToAbove(npc)
+                            local tWait = tick()
+                            while tick() - tWait < 1 do
+                                if IsInFavorableRange(npc) then break end
+                                task.wait(0.1)
+                            end
                             if not AutoClickEnabled then StartAutoClick() end
-
                             local t0 = tick()
                             while tick() - t0 < 20 do
                                 if not CombatEnabled then break end
@@ -706,21 +831,20 @@ local function StartCombatFarm()
                                     Log("Matou: " .. npc.Name .. " (" .. killed .. ")", Green)
                                     break
                                 end
-                                -- re-voo se afastou
-                                local npcHrp = npc:FindFirstChild("HumanoidRootPart")
-                                local myChar, myHrp = GetChar()
-                                if npcHrp and myHrp then
-                                    if (npcHrp.Position - myHrp.Position).Magnitude > 8 then
-                                        FlyToAbove(npc, 0.3)
+                                if not IsInFavorableRange(npc) then FlyToAbove(npc) end
+                                local char, root = GetChar()
+                                local npcPos = GetNPCPosition(npc)
+                                if root and npcPos then
+                                    local targetAbove = npcPos + Vector3.new(0, FlyConfig.heightOffset, 0)
+                                    if (root.Position - targetAbove).Magnitude > FlyConfig.maxDistance then
+                                        FlyToAbove(npc)
                                     end
                                 end
                                 task.wait(0.4)
                             end
                         end
                     end
-                    if killed > 0 then
-                        Log("Ciclo: " .. killed .. " mortos", Green)
-                    end
+                    if killed > 0 then Log("Ciclo: " .. killed .. " mortos", Green) end
                 else
                     Log("Sem inimigos em " .. island[1], Yellow)
                     task.wait(2)
@@ -733,10 +857,10 @@ end
 
 local function StopCombatFarm()
     CombatEnabled = false
-    if CombatLoop then
-        pcall(function() task.cancel(CombatLoop) end)
-        CombatLoop = nil
-    end
+    if CombatLoop then pcall(function() task.cancel(CombatLoop) end); CombatLoop = nil end
+    StopInvulnerability()
+    StopAntiKnockback()
+    StopGodMode()
     Log("Combate PARADO", Yellow)
 end
 
@@ -749,15 +873,19 @@ local CurrentIsland = nil
 local LastLevel = 0
 
 local function FarmTick()
+    if not FarmEnabled then return end
+
     local lv = GetPlayerLevel()
     if lv <= 0 then
         Log("Nível não detectado", Red)
         return
     end
+
     if lv ~= LastLevel then
         Log("Nível: " .. lv, Green)
         LastLevel = lv
     end
+
     local island = PickIslandForLevel(lv)
     if not island then
         Log("Sem ilha para nv " .. lv, Red)
@@ -769,18 +897,20 @@ local function FarmTick()
         StopCombatFarm()
         task.wait(0.3)
 
-        -- 1) TP direto no NPC + aceitar
         TakeMissionDirect(island)
 
         CurrentIsland = island[1]
         task.wait(0.3)
 
-        -- 2) inicia combate (voa até cabeça dos inimigos)
         StartCombatFarm()
     end
 
     if not CombatEnabled and CurrentIsland then
         StartCombatFarm()
+    end
+
+    if FarmEnabled and not AcceptEnabled then
+        StartAutoAccept()
     end
 end
 
@@ -789,8 +919,12 @@ local function StartFarm()
     FarmEnabled = true
     CurrentIsland = nil
     LastLevel = 0
-    StartAutoAccept()
-    Log("Farm completo INICIADO", Green)
+
+    if not AcceptEnabled then
+        StartAutoAccept()
+    end
+
+    Log("Farm completo INICIADO (auto-aceitar ligado)", Green)
     FarmLoop = task.spawn(function()
         while FarmEnabled do
             pcall(FarmTick)
@@ -801,14 +935,18 @@ end
 
 local function StopFarm()
     FarmEnabled = false
-    if FarmLoop then
-        pcall(function() task.cancel(FarmLoop) end)
-        FarmLoop = nil
-    end
+    if FarmLoop then pcall(function() task.cancel(FarmLoop) end); FarmLoop = nil end
     StopCombatFarm()
-    StopAutoAccept()
+
+    if AcceptEnabled then
+        StopAutoAccept()
+    end
+
     StopAutoClick()
-    Log("Farm PARADO", Yellow)
+    StopInvulnerability()
+    StopAntiKnockback()
+    StopGodMode()
+    Log("Farm PARADO (auto-aceitar desligado)", Yellow)
 end
 
 --========================================
@@ -823,10 +961,7 @@ local function SwitchIslandNow()
     local island = PickIslandForLevel(lv)
     if not island then Log("Sem ilha", Red); return end
     local pos = GetIslandPos(island)
-    if pos then
-        TeleportToPos(pos)
-        Log("TP → " .. island[1], Green)
-    end
+    if pos then TeleportToPos(pos); Log("TP → " .. island[1], Green) end
 end
 
 local function StartAutoSwitch(interval)
@@ -842,23 +977,18 @@ end
 
 local function StopAutoSwitch()
     AutoSwitchEnabled = false
-    if AutoSwitchLoop then
-        pcall(function() task.cancel(AutoSwitchLoop) end)
-        AutoSwitchLoop = nil
-    end
+    if AutoSwitchLoop then pcall(function() task.cancel(AutoSwitchLoop) end); AutoSwitchLoop = nil end
 end
 
 --========================================
 --           POPULAR A UI
 --========================================
 local farmPage = CreateTab("Farm")
-AddLabel(farmPage, "Farm Level completo", Purple)
+AddLabel(farmPage, "Farm Level completo", Neon)
 AddButton(farmPage, "▶ INICIAR Farm completo", StartFarm)
 AddButton(farmPage, "⏹ PARAR Farm", StopFarm)
-AddButton(farmPage, "▶ Combate (voar cabeça)", StartCombatFarm)
+AddButton(farmPage, "▶ Combate (voo cabeça)", StartCombatFarm)
 AddButton(farmPage, "⏹ Parar combate", StopCombatFarm)
-AddButton(farmPage, "✅ Auto-aceitar ON", StartAutoAccept)
-AddButton(farmPage, "❌ Auto-aceitar OFF", StopAutoAccept)
 AddButton(farmPage, "🖱 Auto Click ON", StartAutoClick)
 AddButton(farmPage, "🖱 Auto Click OFF", StopAutoClick)
 local lvlLabel = AddLabel(farmPage, "Nível: —", Green)
@@ -869,7 +999,7 @@ AddButton(farmPage, "🔄 Ler nível agora", function()
 end)
 
 local missionPage = CreateTab("Missão")
-AddLabel(missionPage, "Pegar missão", Purple)
+AddLabel(missionPage, "Pegar missão", Neon)
 AddButton(missionPage, "📜 Missão (ilha atual)", function()
     local lv = GetPlayerLevel()
     local island = PickIslandForLevel(lv)
@@ -881,59 +1011,77 @@ for _, isl in ipairs(IslandData) do
     end)
 end
 
+local antiPage = CreateTab("Anti-Dano")
+AddLabel(antiPage, "Proteções (auto quando farm ON)", Neon)
+AddButton(antiPage, "🛡 Invulnerabilidade ON", StartInvulnerability)
+AddButton(antiPage, "🛡 Invulnerabilidade OFF", StopInvulnerability)
+AddButton(antiPage, "🚫 Anti-knockback ON", StartAntiKnockback)
+AddButton(antiPage, "🚫 Anti-knockback OFF", StopAntiKnockback)
+AddButton(antiPage, "👻 God mode ON", StartGodMode)
+AddButton(antiPage, "👻 God mode OFF", StopGodMode)
+AddLabel(antiPage, "Auto-aceitar (manual):", Yellow)
+AddButton(antiPage, "✅ Auto-aceitar ON (manual)", StartAutoAccept)
+AddButton(antiPage, "❌ Auto-aceitar OFF (manual)", StopAutoAccept)
+
 local tpPage = CreateTab("Ilhas")
-AddLabel(tpPage, "Teleporte", Purple)
+AddLabel(tpPage, "Teleporte", Neon)
 for _, isl in ipairs(IslandData) do
     AddButton(tpPage, "🏝 " .. isl[1] .. " (nv " .. isl[2] .. ")", function()
         local pos = GetIslandPos(isl)
-        if pos then
-            TeleportToPos(pos)
-            Log("TP → " .. isl[1], Green)
-        else
-            Log("Ilha " .. isl[1] .. " não achada", Red)
-        end
+        if pos then TeleportToPos(pos); Log("TP → " .. isl[1], Green)
+        else Log("Ilha " .. isl[1] .. " não achada", Red) end
     end)
 end
 
 local cfgPage = CreateTab("Config")
-AddLabel(cfgPage, "Atemp Hub • Ighor", White)
+AddLabel(cfgPage, "GodFruit Hub • by Caio", Neon)
+AddLabel(cfgPage, "Interface azul neon/preto", White)
+AddLabel(cfgPage, "Jogo: " .. tostring(game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name), White)
 AddButton(cfgPage, "🔁 Trocar ilha (nível)", SwitchIslandNow)
 AddButton(cfgPage, "▶ Auto troca (5s)", function() StartAutoSwitch(5) end)
 AddButton(cfgPage, "⏹ Parar auto troca", StopAutoSwitch)
-AddButton(cfgPage, "❌ Fechar", function()
+AddButton(cfgPage, "❌ Fechar Hub", function()
     StopFarm()
     StopAutoSwitch()
     StopCombatFarm()
     StopAutoAccept()
     StopAutoClick()
+    StopInvulnerability()
+    StopAntiKnockback()
+    StopGodMode()
     ScreenGui:Destroy()
 end)
 
-Tabs["Farm"].BackgroundColor3 = Purple
+Tabs["Farm"].BackgroundColor3 = Neon
+Tabs["Farm"].TextColor3 = Black
 Pages["Farm"].Visible = true
 
 local minimized = false
 Minimize.MouseButton1Click:Connect(function()
     minimized = not minimized
-    Main.Size = minimized and UDim2.new(0, 180, 0, 36) or UDim2.new(0, 460, 0, 360)
+    Main.Size = minimized and UDim2.new(0, 200, 0, 42) or UDim2.new(0, 500, 0, 380)
     Sidebar.Visible = not minimized
     Content.Visible = not minimized
     Minimize.Text = minimized and "+" or "–"
 end)
 
 local Float = Instance.new("TextButton")
-Float.Size = UDim2.new(0, 46, 0, 46)
-Float.Position = UDim2.new(0, 12, 0.5, -23)
-Float.BackgroundColor3 = Purple
-Float.Text = "A"
-Float.TextColor3 = White
+Float.Size = UDim2.new(0, 48, 0, 48)
+Float.Position = UDim2.new(0, 12, 0.5, -24)
+Float.BackgroundColor3 = Neon
+Float.Text = "G"
+Float.TextColor3 = Black
 Float.Font = Enum.Font.GothamBold
-Float.TextSize = 20
+Float.TextSize = 22
 Float.BorderSizePixel = 0
 Float.Parent = ScreenGui
 Instance.new("UICorner", Float).CornerRadius = UDim.new(1, 0)
+local floatStroke = Instance.new("UIStroke")
+floatStroke.Color = Neon2
+floatStroke.Thickness = 2
+floatStroke.Parent = Float
 Float.MouseButton1Click:Connect(function()
     Main.Visible = not Main.Visible
 end)
 
-Log("Carregado OK", Green)
+Log("GodFruit Hub by Caio — Carregado OK", Green)
