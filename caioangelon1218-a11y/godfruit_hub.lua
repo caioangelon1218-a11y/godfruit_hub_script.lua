@@ -1,8 +1,8 @@
 --========================================
---           GODFRUIT HUB
---        Interface azul neon/preto
---           Criador: Caio
---   Farm + Missão + Combate + Anti-dano
+--        GODFRUIT HUB  V5
+--     Interface azul neon/preto
+--          Criador: Caio
+--  Farm + Missão + Combate + Anti-dano
 --========================================
 
 local Players = game:GetService("Players")
@@ -62,7 +62,7 @@ local Title = Instance.new("TextLabel")
 Title.Size = UDim2.new(1, -60, 1, 0)
 Title.Position = UDim2.new(0, 16, 0, 0)
 Title.BackgroundTransparency = 1
-Title.Text = "GODFRUIT HUB  •  by Caio"
+Title.Text = "GODFRUIT HUB  •  V5  •  by Caio"
 Title.TextColor3 = Neon
 Title.TextXAlignment = Enum.TextXAlignment.Left
 Title.Font = Enum.Font.GothamBold
@@ -251,37 +251,79 @@ local function GetNPCPosition(npc)
 end
 
 --========================================
---  NÍVEL
+--  NÍVEL (agressivo, retorna nil se não achar)
 --========================================
 local function GetPlayerLevel()
+    -- 1) leaderstats
     local ls = Player:FindFirstChild("leaderstats")
     if ls then
         for _, obj in ipairs(ls:GetChildren()) do
             local n = obj.Name:lower()
-            if (n:find("level") or n:find("nivel") or n == "lv") and
+            if (n:find("level") or n:find("nivel") or n == "lv" or n:find("lvl")) and
                (obj:IsA("IntValue") or obj:IsA("NumberValue")) then
-                return obj.Value
+                if obj.Value > 0 then return obj.Value end
             end
         end
     end
+
+    -- 2) atributos do Player e Character
     local char = Player.Character
     for _, src in ipairs({Player, char}) do
         if src then
             for k, v in pairs(src:GetAttributes()) do
                 local n = k:lower()
-                if (n:find("level") or n:find("nivel") or n == "lv") and type(v) == "number" then
-                    return v
+                if (n:find("level") or n:find("nivel") or n == "lv" or n:find("lvl")) and type(v) == "number" then
+                    if v > 0 then return v end
                 end
             end
         end
     end
+
+    -- 3) Value objects descendentes do Player
     for _, obj in ipairs(Player:GetDescendants()) do
         if obj:IsA("IntValue") or obj:IsA("NumberValue") then
             local n = obj.Name:lower()
-            if n:find("level") or n:find("nivel") then return obj.Value end
+            if n:find("level") or n:find("nivel") or n:find("lvl") then
+                if obj.Value > 0 then return obj.Value end
+            end
         end
     end
-    return 0
+
+    -- 4) Value objects descendentes do Character
+    if char then
+        for _, obj in ipairs(char:GetDescendants()) do
+            if obj:IsA("IntValue") or obj:IsA("NumberValue") then
+                local n = obj.Name:lower()
+                if n:find("level") or n:find("nivel") or n:find("lvl") then
+                    if obj.Value > 0 then return obj.Value end
+                end
+            end
+        end
+    end
+
+    -- 5) Value objects perto do player no Workspace
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("IntValue") or obj:IsA("NumberValue") then
+                local n = obj.Name:lower()
+                if n:find("level") or n:find("nivel") then
+                    local parent = obj.Parent
+                    if parent and parent:IsA("Model") then
+                        local ok, pos = pcall(function()
+                            return parent:GetPivot().Position
+                        end)
+                        if ok and pos and (pos - hrp.Position).Magnitude < 30 then
+                            if obj.Value > 0 then return obj.Value end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    -- 6) NÃO força valor — retorna nil
+    return nil
 end
 
 --========================================
@@ -317,6 +359,7 @@ local IslandData = {
 }
 
 local function PickIslandForLevel(lv)
+    if not lv or lv <= 0 then return nil end
     local best, bestLv = nil, 0
     for _, isl in ipairs(IslandData) do
         if isl[2] <= lv and isl[2] > bestLv then
@@ -704,7 +747,7 @@ local function StopAutoAccept()
 end
 
 local function TryAcceptMission(timeout)
-    timeout = timeout or 4
+    timeout = timeout or 5
     local t0 = tick()
     while tick() - t0 < timeout do
         if not FarmEnabled and not AcceptEnabled then return false end
@@ -738,27 +781,34 @@ local function FirePrompt(obj)
 end
 
 --========================================
---  PEGAR MISSÃO DIRETO
+--  PEGAR MISSÃO DIRETO (com click no NPC)
 --========================================
 local function TakeMissionDirect(island)
     if not island then Log("Ilha inválida", Red); return false end
+
     local npc = FindQuestNPC(island, nil)
-    if not npc then Log("NPC missão não achado p/ " .. island[1], Red); return false end
+    if not npc then
+        Log("NPC missão não achado p/ " .. island[1], Red)
+        return false
+    end
+
     local npcPos = npc:IsA("Model") and npc:GetPivot().Position or npc.Position
     Log("TP direto NPC: " .. npc.Name, Yellow)
+
     TeleportToPos(npcPos)
-    task.wait(0.6)
+    task.wait(0.8)
 
     local char, hrp = GetChar()
     if not hrp then return false end
 
+    -- ProximityPrompt + ClickDetector
     local fired = 0
     for _, obj in ipairs(Workspace:GetDescendants()) do
         if obj:IsA("ProximityPrompt") then
             local parent = obj.Parent
             if parent and parent:IsA("BasePart") then
                 if (parent.Position - hrp.Position).Magnitude < 15 then
-                    FirePrompt(obj); fired = fired + 1; task.wait(0.15)
+                    FirePrompt(obj); fired = fired + 1; task.wait(0.2)
                 end
             end
         elseif obj:IsA("ClickDetector") then
@@ -766,15 +816,42 @@ local function TakeMissionDirect(island)
             if parent and parent:IsA("BasePart") then
                 if (parent.Position - hrp.Position).Magnitude < 15 then
                     pcall(function() fireclickdetector(obj) end)
-                    fired = fired + 1; task.wait(0.15)
+                    fired = fired + 1; task.wait(0.2)
                 end
             end
         end
     end
     Log("Prompts: " .. fired, fired > 0 and Green or Red)
 
+    -- CLICK DIRETO NO NPC via posição 2D na tela
+    local camera = Workspace.CurrentCamera
+    if camera then
+        local screenPos, onScreen = camera:WorldToViewportPoint(npcPos)
+        if onScreen then
+            local x, y = math.floor(screenPos.X), math.floor(screenPos.Y)
+            Log("Clicando NPC em " .. x .. "," .. y, Yellow)
+
+            local ok = pcall(function()
+                VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 1)
+                task.wait(0.08)
+                VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 1)
+            end)
+            if not ok then
+                pcall(function()
+                    VirtualUser:ClickButton1(Vector2.new(x, y))
+                end)
+            end
+            pcall(function()
+                if mouse1click then mouse1click() end
+            end)
+            task.wait(0.3)
+        else
+            Log("NPC fora da tela", Yellow)
+        end
+    end
+
     Log("Procurando Aceitar...", Yellow)
-    local accepted = TryAcceptMission(4)
+    local accepted = TryAcceptMission(5)
 
     StartAutoClick()
     task.wait(1.0)
@@ -876,8 +953,8 @@ local function FarmTick()
     if not FarmEnabled then return end
 
     local lv = GetPlayerLevel()
-    if lv <= 0 then
-        Log("Nível não detectado", Red)
+    if not lv or lv <= 0 then
+        Log("Nível não detectado — aguardando...", Red)
         return
     end
 
@@ -893,7 +970,7 @@ local function FarmTick()
     end
 
     if island[1] ~= CurrentIsland then
-        Log("→ Ilha: " .. island[1], Yellow)
+        Log("→ Ilha: " .. island[1] .. " (nv " .. lv .. ")", Yellow)
         StopCombatFarm()
         task.wait(0.3)
 
@@ -957,7 +1034,7 @@ local AutoSwitchLoop = nil
 
 local function SwitchIslandNow()
     local lv = GetPlayerLevel()
-    if lv <= 0 then Log("Nv 0", Red); return end
+    if not lv then Log("Nv nil", Red); return end
     local island = PickIslandForLevel(lv)
     if not island then Log("Sem ilha", Red); return end
     local pos = GetIslandPos(island)
@@ -994,16 +1071,24 @@ AddButton(farmPage, "🖱 Auto Click OFF", StopAutoClick)
 local lvlLabel = AddLabel(farmPage, "Nível: —", Green)
 AddButton(farmPage, "🔄 Ler nível agora", function()
     local lv = GetPlayerLevel()
-    lvlLabel.Text = "Nível: " .. lv
-    Log("Nível lido: " .. lv, lv > 0 and Green or Red)
+    if lv then
+        lvlLabel.Text = "Nível: " .. lv
+        lvlLabel.TextColor3 = Green
+        Log("Nível lido: " .. lv, Green)
+    else
+        lvlLabel.Text = "Nível: nil (não detectado)"
+        lvlLabel.TextColor3 = Red
+        Log("Nível NÃO detectado", Red)
+    end
 end)
 
 local missionPage = CreateTab("Missão")
 AddLabel(missionPage, "Pegar missão", Neon)
 AddButton(missionPage, "📜 Missão (ilha atual)", function()
     local lv = GetPlayerLevel()
+    if not lv then Log("Nível nil — não posso pegar missão", Red); return end
     local island = PickIslandForLevel(lv)
-    if island then TakeMissionDirect(island) else Log("Sem ilha", Red) end
+    if island then TakeMissionDirect(island) else Log("Sem ilha para nv " .. lv, Red) end
 end)
 for _, isl in ipairs(IslandData) do
     AddButton(missionPage, "📜 " .. isl[1], function()
@@ -1034,12 +1119,35 @@ for _, isl in ipairs(IslandData) do
 end
 
 local cfgPage = CreateTab("Config")
-AddLabel(cfgPage, "GodFruit Hub • by Caio", Neon)
+AddLabel(cfgPage, "GodFruit Hub V5 • by Caio", Neon)
 AddLabel(cfgPage, "Interface azul neon/preto", White)
 AddLabel(cfgPage, "Jogo: " .. tostring(game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name), White)
 AddButton(cfgPage, "🔁 Trocar ilha (nível)", SwitchIslandNow)
 AddButton(cfgPage, "▶ Auto troca (5s)", function() StartAutoSwitch(5) end)
 AddButton(cfgPage, "⏹ Parar auto troca", StopAutoSwitch)
+AddButton(cfgPage, "🔍 Diagnosticar nível", function()
+    local info = {}
+    local ls = Player:FindFirstChild("leaderstats")
+    if ls then
+        for _, obj in ipairs(ls:GetChildren()) do
+            table.insert(info, "leaderstats." .. obj.Name .. "=" .. tostring(obj.Value))
+        end
+    else
+        table.insert(info, "leaderstats: NIL")
+    end
+    local char = Player.Character
+    for k, v in pairs(Player:GetAttributes()) do
+        table.insert(info, "attr(Player)." .. k .. "=" .. tostring(v))
+    end
+    if char then
+        for k, v in pairs(char:GetAttributes()) do
+            table.insert(info, "attr(Char)." .. k .. "=" .. tostring(v))
+        end
+    end
+    local msg = table.concat(info, " | ")
+    Log(msg, Yellow)
+    print("[DIAG NIVEL] " .. msg)
+end)
 AddButton(cfgPage, "❌ Fechar Hub", function()
     StopFarm()
     StopAutoSwitch()
@@ -1084,4 +1192,4 @@ Float.MouseButton1Click:Connect(function()
     Main.Visible = not Main.Visible
 end)
 
-Log("GodFruit Hub by Caio — Carregado OK", Green)
+Log("GodFruit Hub V5 by Caio — Carregado OK", Green)
